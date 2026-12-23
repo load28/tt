@@ -190,17 +190,26 @@ published instructions, and the packaged VS Code extension to it.
   type, and `infer`'s `extends` continues across a line terminator, as
   TypeScript's `tryParseConstraintOfInferType` does.
 
-### Issue 2: The packaged extension has not been built end to end
+### Issue 2: The pull request does not build the packaged extension
 
 - **Symptom**: `release-ts-preview` runs only on `main`, so the pull request
-  does not exercise it.
-- **Cause**: It installs the packages of microsoft/TypeScript's lock file,
-  which this work did not install.
-- **Resolution**: Checked without them: the patch applies to the pristine
-  source; the patched client type-checks against `vscode-languageclient` 9
-  with one difference, `onFocus`, which version 11 declares; the ownership and
-  contribution unit tests pass; and a staged extension with the published
-  7.1.2 packages resolves its executable and answers the API on linux-x64.
+  does not exercise `build-ts-preview-vsix.mjs`.
+- **Cause**: The release jobs are limited to the branches that release.
+- **Resolution**: The script ran to its end on linux-x64 on 2026-12-23,
+  with upstream's lock file, its build, and its tests, and packaged
+  `0.20261217.0` for all five platforms.
+  - Each archive passes `unzip -t`, targets its platform, and holds one
+    executable of that platform's format with its execute bit set.
+  - The linux-x64 archive was unpacked and its bundle activated against a
+    stub of the `vscode` module. It found the executable inside the archive,
+    started `tsc --lsp --stdio`, completed the handshake, and returned an API
+    with `contentMapperFeatureOwnership`. The other platforms' executables
+    cannot run on this machine, and VS Code itself was not started.
+  - 111 of the lock file's 379 packages resolve to Microsoft's public mirror
+    of npm, which this machine's network blocks. They were fetched from
+    registry.npmjs.org, and `npm ci` checked each against the lock file's
+    integrity hash. The script itself is unchanged, so `main` needs access to
+    that mirror.
 
 ### Issue 3: The same program got different type errors from run to run
 
@@ -275,4 +284,8 @@ on 2026-12-23:
 - Editor parity: 5,884 questions in 1,846 fourslash tests; the 45 that
   differ are listed.
 
-The packaged extension has not been built end to end (Issue 2).
+The packaged extension builds for all five platforms, and the linux-x64 one
+starts its server (Issue 2). Two extension server tests fail as they do on
+`main` before this change: "a malformed tt construct does not hide an
+independent try type error" and "pattern completion handles delimiter
+triggers and incomplete prefixes".
