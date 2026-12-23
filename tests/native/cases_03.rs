@@ -1049,21 +1049,30 @@ fn tt_specifiers_keep_resolving_in_commonjs_and_bundler_projects() {
 #[test]
 fn a_project_with_another_content_mapper_runs_no_external_code() {
     require_tsgo!();
-    let dir = module_project("commonjs", "nodenext", "nodenext", false, RELATIVE_SOURCES);
-    let config = dir.join("tsconfig.json");
-    let text = fs::read_to_string(&config).unwrap().replacen(
-        "\"include\"",
-        "\"contentMappers\": [{ \"package\": \"foo-mapper\", \"extensions\": [\".foo\"] }],\n  \"include\"",
-        1,
-    );
-    fs::write(config, text).unwrap();
-    let out = check(&dir);
-    assert!(
-        block(&out, "is not assignable to type 'string'").contains("--> src/c.ts"),
-        "{out}"
-    );
-    assert!(out.contains("ts100024"), "{out}");
-    assert_eq!(error_count(&out), 2, "{out}");
+    for (installed, codes) in [
+        (false, &["ts2322", "ts2882", "ts18075"][..]),
+        (true, &["ts18068"][..]),
+    ] {
+        let mut files = RELATIVE_SOURCES.to_vec();
+        files.push(("src/view.foo", "<foo />\n"));
+        files.push(("src/e.ts", "import \"./view.foo\";\n"));
+        let dir = module_project("commonjs", "nodenext", "nodenext", false, &files);
+        let config = dir.join("tsconfig.json");
+        let text = fs::read_to_string(&config).unwrap().replacen(
+            "\"include\"",
+            "\"contentMappers\": [{ \"package\": \"foo-mapper\", \"extensions\": [\".foo\"] }],\n  \"include\"",
+            1,
+        );
+        fs::write(config, text).unwrap();
+        if installed {
+            with_installed_foreign_mapper(&dir);
+        }
+        let out = check(&dir);
+        for code in codes {
+            assert!(out.contains(&format!("error[{code}]")), "{out}");
+        }
+        assert_eq!(error_count(&out), codes.len(), "{out}");
+    }
 }
 
 #[test]

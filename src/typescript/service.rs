@@ -43,6 +43,9 @@ const TT_CONTENT_MAPPER: &str = "@openload28/tt-lang";
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct Arrangement {
     inferred_mapper: Option<serde_json::Value>,
+    /// The directory whose `node_modules` holds the mapper. TypeScript loads
+    /// a configured mapper only from inside an open workspace folder.
+    mapper_workspace: Option<PathBuf>,
 }
 
 impl Arrangement {
@@ -59,23 +62,23 @@ impl Arrangement {
         if configured.is_empty() || !configured.iter().all(names_tt) {
             return Arrangement::default();
         }
+        let Some(mapper) = config.parent().and_then(installed_mapper) else {
+            return Arrangement::default();
+        };
         Arrangement {
-            inferred_mapper: config.parent().and_then(installed_mapper).map(
-                |(directory, manifest)| {
-                    serde_json::json!({
-                        "contributorId": "tt",
-                        "extensions": [".tt", ".ttx"],
-                        "inferredProjectContribution": {
-                            "manifest": {
-                                "name": TT_CONTENT_MAPPER,
-                                "version": manifest["version"].as_str().unwrap_or("0.0.0"),
-                                "exec": manifest["typescript"]["contentMapper"]["exec"],
-                                "cwd": directory,
-                            },
-                        },
-                    })
+            inferred_mapper: Some(serde_json::json!({
+                "contributorId": "tt",
+                "extensions": [".tt", ".ttx"],
+                "inferredProjectContribution": {
+                    "manifest": {
+                        "name": TT_CONTENT_MAPPER,
+                        "version": mapper.manifest["version"].as_str().unwrap_or("0.0.0"),
+                        "exec": mapper.manifest["typescript"]["contentMapper"]["exec"],
+                        "cwd": mapper.directory,
+                    },
                 },
-            ),
+            })),
+            mapper_workspace: Some(mapper.workspace),
         }
     }
 }
@@ -96,12 +99,20 @@ impl Arrangement {
     }
 }
 
-fn installed_mapper(from: &Path) -> Option<(PathBuf, serde_json::Value)> {
-    let directory = from
+struct InstalledMapper {
+    /// The directory whose `node_modules` holds the package.
+    workspace: PathBuf,
+    /// The package's real directory.
+    directory: PathBuf,
+    manifest: serde_json::Value,
+}
+
+fn installed_mapper(from: &Path) -> Option<InstalledMapper> {
+    let package = |dir: &Path| dir.join("node_modules").join(TT_CONTENT_MAPPER);
+    let workspace = from
         .ancestors()
-        .map(|dir| dir.join("node_modules").join(TT_CONTENT_MAPPER))
-        .find(|dir| dir.join("package.json").is_file())?;
-    let directory = std::fs::canonicalize(&directory).ok()?;
+        .find(|dir| package(dir).join("package.json").is_file())?;
+    let directory = std::fs::canonicalize(package(workspace)).ok()?;
     let manifest: serde_json::Value =
         serde_json::from_str(&std::fs::read_to_string(directory.join("package.json")).ok()?)
             .ok()?;
@@ -109,7 +120,11 @@ fn installed_mapper(from: &Path) -> Option<(PathBuf, serde_json::Value)> {
     if exec.is_empty() || !exec.iter().all(serde_json::Value::is_string) {
         return None;
     }
-    Some((directory, manifest))
+    Some(InstalledMapper {
+        workspace: workspace.to_path_buf(),
+        directory,
+        manifest,
+    })
 }
 
 /// A running `tsgo --lsp`, and the conversation with it.
@@ -262,10 +277,19 @@ impl Service {
         };
 
         let root_uri = file_uri(root);
+        // A mapper TypeScript loads claims its extensions even when it may
+        // not run, so a session that serves lowered modules opens no folder.
+        let mut folders = Vec::new();
+        if let Some(workspace) = &arrangement.mapper_workspace {
+            folders.push(serde_json::json!({ "uri": root_uri, "name": "tt" }));
+            if !workspace.starts_with(root) {
+                folders.push(serde_json::json!({ "uri": file_uri(workspace), "name": "tt-lang" }));
+            }
+        }
         let mut initialize = serde_json::json!({
             "processId": std::process::id(),
             "rootUri": root_uri,
-            "workspaceFolders": [{ "uri": root_uri, "name": "tt" }],
+            "workspaceFolders": folders,
             "capabilities": {
                 "textDocument": {
                     "synchronization": { "dynamicRegistration": true },

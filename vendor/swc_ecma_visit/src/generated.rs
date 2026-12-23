@@ -14663,6 +14663,7 @@ impl<V: ?Sized + Visit> VisitWith<V> for TsModuleDecl {
                 global,
                 namespace,
                 id,
+                attributes,
                 body,
             } => {
                 {
@@ -14670,6 +14671,9 @@ impl<V: ?Sized + Visit> VisitWith<V> for TsModuleDecl {
                 };
                 {
                     <TsModuleName as VisitWith<V>>::visit_with(id, visitor)
+                };
+                {
+                    <Option<Box<TsType>> as VisitWith<V>>::visit_with(attributes, visitor)
                 };
                 {
                     <Option<TsNamespaceBody> as VisitWith<V>>::visit_with(body, visitor)
@@ -45115,6 +45119,7 @@ impl<V: ?Sized + VisitAstPath> VisitWithAstPath<V> for TsModuleDecl {
                 global,
                 namespace,
                 id,
+                attributes,
                 body,
             } => {
                 {
@@ -45135,6 +45140,17 @@ impl<V: ?Sized + VisitAstPath> VisitWithAstPath<V> for TsModuleDecl {
                     ));
                     <TsModuleName as VisitWithAstPath<V>>::visit_with_ast_path(
                         id,
+                        visitor,
+                        &mut *__ast_path,
+                    )
+                };
+                {
+                    let mut __ast_path = __ast_path.with_guard(AstParentNodeRef::TsModuleDecl(
+                        self,
+                        self::fields::TsModuleDeclField::Attributes,
+                    ));
+                    <Option<Box<TsType>> as VisitWithAstPath<V>>::visit_with_ast_path(
+                        attributes,
                         visitor,
                         &mut *__ast_path,
                     )
@@ -64751,6 +64767,7 @@ impl<V: ?Sized + VisitMut> VisitMutWith<V> for TsModuleDecl {
                 global,
                 namespace,
                 id,
+                attributes,
                 body,
             } => {
                 {
@@ -64758,6 +64775,9 @@ impl<V: ?Sized + VisitMut> VisitMutWith<V> for TsModuleDecl {
                 };
                 {
                     <TsModuleName as VisitMutWith<V>>::visit_mut_with(id, visitor)
+                };
+                {
+                    <Option<Box<TsType>> as VisitMutWith<V>>::visit_mut_with(attributes, visitor)
                 };
                 {
                     <Option<TsNamespaceBody> as VisitMutWith<V>>::visit_mut_with(body, visitor)
@@ -90342,6 +90362,7 @@ impl<V: ?Sized + VisitMutAstPath> VisitMutWithAstPath<V> for TsModuleDecl {
                 global,
                 namespace,
                 id,
+                attributes,
                 body,
             } => {
                 {
@@ -90360,6 +90381,16 @@ impl<V: ?Sized + VisitMutAstPath> VisitMutWithAstPath<V> for TsModuleDecl {
                     ));
                     <TsModuleName as VisitMutWithAstPath<V>>::visit_mut_with_ast_path(
                         id,
+                        visitor,
+                        &mut *__ast_path,
+                    )
+                };
+                {
+                    let mut __ast_path = __ast_path.with_guard(AstParentKind::TsModuleDecl(
+                        self::fields::TsModuleDeclField::Attributes,
+                    ));
+                    <Option<Box<TsType>> as VisitMutWithAstPath<V>>::visit_mut_with_ast_path(
+                        attributes,
                         visitor,
                         &mut *__ast_path,
                     )
@@ -109048,10 +109079,13 @@ impl<V: ?Sized + Fold> FoldWith<V> for TsModuleDecl {
                 global,
                 namespace,
                 id,
+                attributes,
                 body,
             } => {
                 let span = { <swc_common::Span as FoldWith<V>>::fold_with(span, visitor) };
                 let id = { <TsModuleName as FoldWith<V>>::fold_with(id, visitor) };
+                let attributes =
+                    { <Option<Box<TsType>> as FoldWith<V>>::fold_with(attributes, visitor) };
                 let body = { <Option<TsNamespaceBody> as FoldWith<V>>::fold_with(body, visitor) };
                 TsModuleDecl {
                     span,
@@ -109059,6 +109093,7 @@ impl<V: ?Sized + Fold> FoldWith<V> for TsModuleDecl {
                     global,
                     namespace,
                     id,
+                    attributes,
                     body,
                 }
             }
@@ -136143,6 +136178,7 @@ impl<V: ?Sized + FoldAstPath> FoldWithAstPath<V> for TsModuleDecl {
                 global,
                 namespace,
                 id,
+                attributes,
                 body,
             } => {
                 let span = {
@@ -136165,6 +136201,16 @@ impl<V: ?Sized + FoldAstPath> FoldWithAstPath<V> for TsModuleDecl {
                         &mut *__ast_path,
                     )
                 };
+                let attributes = {
+                    let mut __ast_path = __ast_path.with_guard(AstParentKind::TsModuleDecl(
+                        self::fields::TsModuleDeclField::Attributes,
+                    ));
+                    <Option<Box<TsType>> as FoldWithAstPath<V>>::fold_with_ast_path(
+                        attributes,
+                        visitor,
+                        &mut *__ast_path,
+                    )
+                };
                 let body = {
                     let mut __ast_path = __ast_path.with_guard(AstParentKind::TsModuleDecl(
                         self::fields::TsModuleDeclField::Body,
@@ -136181,6 +136227,7 @@ impl<V: ?Sized + FoldAstPath> FoldWithAstPath<V> for TsModuleDecl {
                     global,
                     namespace,
                     id,
+                    attributes,
                     body,
                 }
             }
@@ -143491,6 +143538,8 @@ pub mod fields {
         Namespace,
         #[doc = "Represents [`TsModuleDecl::id`]"]
         Id,
+        #[doc = "Represents [`TsModuleDecl::attributes`]"]
+        Attributes,
         #[doc = "Represents [`TsModuleDecl::body`]"]
         Body,
     }

@@ -1118,6 +1118,13 @@ pub struct TsModuleDecl {
     pub namespace: bool,
 
     pub id: TsModuleName,
+    /// The type literal of `declare module "x" with { ... }`.
+    #[cfg_attr(feature = "serde-impl", serde(default))]
+    #[cfg_attr(
+        feature = "encoding-impl",
+        encoding(with = "cbor4ii::core::types::Maybe")
+    )]
+    pub attributes: Option<Box<TsType>>,
     #[cfg_attr(feature = "serde-impl", serde(default))]
     #[cfg_attr(
         feature = "encoding-impl",

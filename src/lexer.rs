@@ -459,7 +459,8 @@ fn lex_region_grown(
         }
 
         if c == b'`' {
-            let (e, parts) = lex_template(src_str, i, end, source_kind, trace.as_deref_mut());
+            let mode = machine.interpolation_start(i, line_break);
+            let (e, parts) = lex_template(src_str, i, end, source_kind, mode, trace.as_deref_mut());
             let facts = machine.push(tok(facts::Tk::Template, i, e, line_break));
             tokens.push(Token {
                 kind: TokenKind::Template(parts.into_boxed_slice()),
@@ -719,7 +720,8 @@ pub(crate) fn invalid_jsx_namespace_member(tokens: &[Token]) -> Option<Span> {
 }
 
 /// `src[start]` is a backtick — lexes the template into raw chunks and
-/// recursively lexed `${ }` interpolations. Returns the index just past
+/// recursively lexed `${ }` interpolations, each from grammar position
+/// `mode`. Returns the index just past
 /// the closing backtick (or `end` if unterminated).
 ///
 /// An interpolation whose `}` is missing runs to `end` and ends the
@@ -731,9 +733,10 @@ fn lex_template(
     start: usize,
     end: usize,
     source_kind: SourceKind,
+    mode: facts::Start,
     trace: TraceSink<'_>,
 ) -> (usize, Vec<TplPart>) {
-    crate::stack::grow(|| lex_template_grown(src_str, start, end, source_kind, trace))
+    crate::stack::grow(|| lex_template_grown(src_str, start, end, source_kind, mode, trace))
 }
 
 fn lex_template_grown(
@@ -741,6 +744,7 @@ fn lex_template_grown(
     start: usize,
     end: usize,
     source_kind: SourceKind,
+    mode: facts::Start,
     mut trace: TraceSink<'_>,
 ) -> (usize, Vec<TplPart>) {
     let src = src_str.as_bytes();
@@ -769,7 +773,7 @@ fn lex_template_grown(
                 i + 2,
                 end,
                 source_kind,
-                facts::Start::Expression,
+                mode,
                 Region::Braced,
                 trace.as_deref_mut(),
             );

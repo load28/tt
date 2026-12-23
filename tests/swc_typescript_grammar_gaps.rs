@@ -1,7 +1,8 @@
-//! The vendored parser reads five forms TypeScript's parser reads (TASK-641).
+//! The vendored parser reads forms TypeScript's parser reads (TASK-641, TASK-809).
 use swc_common::{FileName, SourceMap, sync::Lrc};
 use swc_ecma_ast::{
     Decl, ForHead, JSXAttrOrSpread, JSXAttrValue, ModuleDecl, ModuleExportName, ModuleItem, Stmt,
+    TsType,
 };
 use swc_ecma_parser::{Parser, StringInput, Syntax, TsSyntax, lexer::Lexer};
 
@@ -158,4 +159,44 @@ fn import_attributes_follow_a_line_break_but_an_assertion_does_not() {
         panic!("not an import");
     };
     assert!(import.with.is_none());
+}
+
+#[test]
+fn an_ambient_module_declaration_carries_import_attributes() {
+    let source = "declare module \"*.css\" with { type: Kind; readonly \"resolution-mode\": \"import\" } {}\ndeclare module \"*.svg\"\nwith {}\n";
+    let attributes: Vec<_> = items(source, false)
+        .into_iter()
+        .map(|item| match item {
+            ModuleItem::Stmt(Stmt::Decl(Decl::TsModule(module))) => {
+                match module.attributes.as_deref() {
+                    Some(TsType::TsTypeLit(literal)) => {
+                        (literal.members.len(), module.body.is_some())
+                    }
+                    other => panic!("{other:?}"),
+                }
+            }
+            other => panic!("{other:?}"),
+        })
+        .collect();
+    assert_eq!(attributes, [(2, true), (0, false)]);
+    assert!(parse("declare global with {} {}", false).is_err());
+}
+
+#[test]
+fn a_type_operator_keyword_before_a_dot_names_a_namespace() {
+    for keyword in ["keyof", "unique", "readonly", "infer"] {
+        let source = format!(
+            "type A = {keyword}.Option;\ntype B = {keyword}.Option<1>[];\ntype C = keyof {keyword}.Option;\n"
+        );
+        let types: Vec<TsType> = items(&source, false)
+            .into_iter()
+            .map(|item| match item {
+                ModuleItem::Stmt(Stmt::Decl(Decl::TsTypeAlias(alias))) => *alias.type_ann,
+                other => panic!("{other:?}"),
+            })
+            .collect();
+        assert!(matches!(types[0], TsType::TsTypeRef(_)), "{source}");
+        assert!(matches!(types[1], TsType::TsArrayType(_)), "{source}");
+        assert!(matches!(types[2], TsType::TsTypeOperator(_)), "{source}");
+    }
 }

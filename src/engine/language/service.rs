@@ -434,27 +434,34 @@ fn module_specifier_at(source: &str, kind: crate::SourceKind, at: usize) -> Opti
     specifier.then_some((token.span.start + 1, end))
 }
 
-pub(super) fn tt_module_entries(
+/// Lists the tt modules the relative import path at `position` can name in
+/// `items`, under the names tt imports them by. TypeScript lists a module the
+/// session serves as the file it lowers to (`shapes.tt.ts`, spelled with the
+/// ending the project's module resolution asks for); that entry is the same
+/// module, so tt's takes its place.
+pub(super) fn list_tt_modules(
+    session: &ServiceSession,
     path: &Path,
     source: &str,
     position: Position,
     overlays: &HashMap<PathBuf, String>,
-) -> Vec<CompletionItem> {
+    items: &mut Vec<CompletionItem>,
+) {
     let at = source_byte(source, position);
     let kind = crate::SourceKind::from_path(path).unwrap_or_default();
     let Some((start, end)) = module_specifier_at(source, kind, at) else {
-        return Vec::new();
+        return;
     };
     let typed = &source[start..at];
     if !typed.starts_with("./") && !typed.starts_with("../") {
-        return Vec::new();
+        return;
     }
     let slash = typed.rfind('/').map_or(0, |slash| slash + 1);
     let Some(directory) = path
         .parent()
         .and_then(|parent| crate::engine::paths::canonical(&parent.join(&typed[..slash])).ok())
     else {
-        return Vec::new();
+        return;
     };
     let mut files: Vec<PathBuf> = std::fs::read_dir(&directory)
         .into_iter()
@@ -474,7 +481,7 @@ pub(super) fn tt_module_entries(
     files.sort();
     files.dedup();
     let range = span_range(source, start + slash, end);
-    files
+    let modules: Vec<CompletionItem> = files
         .into_iter()
         .filter_map(|file| {
             let name = file.file_name()?.to_str()?.to_string();
@@ -493,7 +500,13 @@ pub(super) fn tt_module_entries(
                 source: None,
             })
         })
-        .collect()
+        .collect();
+    items.retain(|item| {
+        let specifier = format!("{}{}", &typed[..slash], item.label);
+        tt_module_specifier(session, path, &specifier).is_none()
+            && !modules.iter().any(|module| module.label == item.label)
+    });
+    items.extend(modules);
 }
 
 fn enclosing_switch(code: &str, kind: crate::SourceKind, at: usize) -> Option<usize> {

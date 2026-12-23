@@ -521,6 +521,43 @@ fn a_module_specifier_completes_the_sibling_tt_modules_as_tt_imports_them() {
 }
 
 #[test]
+fn a_module_specifier_lists_a_tt_module_once_under_every_module_resolution() {
+    require_tsgo!();
+    for (options, library) in [
+        ("\"module\": \"esnext\", \"moduleResolution\": \"bundler\"", "lib"),
+        (
+            "\"module\": \"esnext\", \"moduleResolution\": \"bundler\", \"allowImportingTsExtensions\": true",
+            "lib",
+        ),
+        ("\"module\": \"nodenext\", \"moduleResolution\": \"nodenext\"", "lib.js"),
+    ] {
+        let (source, position) = at_cursor(
+            "import { kk } from \"./@@\";\nimport \"./shapes.tt\";\nimport \"./view.ttx\";\n",
+        );
+        let config = format!(
+            "{{ \"compilerOptions\": {{ \"strict\": true, \"noEmit\": true, \"jsx\": \"preserve\", {options} }}, \"include\": [\"src\"] }}\n"
+        );
+        let dir = project(&[
+            ("package.json", "{ \"type\": \"module\" }\n"),
+            ("tsconfig.json", &config),
+            ("src/main.tt", &source),
+            ("src/shapes.tt", "export const kk = 1;\n"),
+            ("src/view.ttx", "export const vv = 1;\n"),
+            ("src/lib.ts", "export const ll = 1;\n"),
+        ]);
+        let file = dir.join("src/main.tt").canonicalize().unwrap();
+        let mut project = open_service(&file);
+        let items = project.completion(&file, position, false).unwrap().items;
+        let mut labels: Vec<&str> = items.iter().map(|item| item.label.as_str()).collect();
+        labels.sort_unstable();
+        assert_eq!(labels, [library, "shapes.tt", "view.ttx"], "{options}");
+        for item in items.iter().filter(|item| item.label != library) {
+            assert_eq!(item.detail.as_ref(), Some(&item.label), "{options}");
+        }
+    }
+}
+
+#[test]
 fn a_builtin_tag_or_field_goes_to_its_declaration_in_the_standard_library() {
     require_tsgo!();
     let source = "import type { TResult, TOption } from \"@tt/std\";\n\

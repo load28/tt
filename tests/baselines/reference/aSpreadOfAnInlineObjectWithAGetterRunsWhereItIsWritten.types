@@ -88,7 +88,7 @@ function main() {
 >       reverse(): number[];
 >       shift(): number | undefined;
 >       slice(start?: number, end?: number): number[];
->       sort(compareFn?: ((a: number, b: number) => number) | undefined): number[];
+>       sort(compareFn?: ... | undefined): ...;
 >       ... 24 more ...;
 >       x: number;
 >   })[]
@@ -141,7 +141,7 @@ function main() {
 >       reverse(): number[];
 >       shift(): number | undefined;
 >       slice(start?: number, end?: number): number[];
->       sort(compareFn?: ((a: number, b: number) => number) | undefined): number[];
+>       sort(compareFn?: ((a: number, b: number) => number) | undefined): ...;
 >       ... 24 more ...;
 >       x: number;
 >   }
@@ -188,7 +188,7 @@ function main() {
 >       reverse(): number[];
 >       shift(): number | undefined;
 >       slice(start?: number, end?: number): number[];
->       sort(compareFn?: ((a: number, b: number) => number) | undefined): number[];
+>       sort(compareFn?: ((a: number, b: number) => number) | undefined): ...;
 >       ... 24 more ...;
 >       x: number;
 >   }
@@ -216,7 +216,7 @@ main();
 >       reverse(): number[];
 >       shift(): number | undefined;
 >       slice(start?: number, end?: number): number[];
->       sort(compareFn?: ((a: number, b: number) => number) | undefined): number[];
+>       sort(compareFn?: ... | undefined): ...;
 >       ... 24 more ...;
 >       x: number;
 >   })[]

@@ -139,7 +139,7 @@ for (const [flag, n] of [[true, 1], [false, 1], [true, -2], [false, -2]] as cons
 >const : type const = readonly [readonly [true, 1], readonly [false, 1], readonly [true, -2], readonly [false, -2]]
   log.length = 0;
 >log : const log: string[]
->length : (property) Array<string>.length: number
+>length : (property) Array<T>.length: number
   console.log(JSON.stringify(logical(flag, n)), log.join(","));
 >console : var console: Console
 >log : (method) Console.log(...data: any[]): void
@@ -152,7 +152,7 @@ for (const [flag, n] of [[true, 1], [false, 1], [true, -2], [false, -2]] as cons
 >join : (method) Array<string>.join(separator?: string): string
   log.length = 0;
 >log : const log: string[]
->length : (property) Array<string>.length: number
+>length : (property) Array<T>.length: number
   console.log(JSON.stringify(ternary(flag, n)), log.join(","));
 >console : var console: Console
 >log : (method) Console.log(...data: any[]): void
@@ -169,7 +169,7 @@ for (const [label, n] of [["some", 2], ["none", 2], ["some", -1], ["none", -1]] 
 >const : type const = readonly [readonly ["some", 2], readonly ["none", 2], readonly ["some", -1], readonly ["none", -1]]
   log.length = 0;
 >log : const log: string[]
->length : (property) Array<string>.length: number
+>length : (property) Array<T>.length: number
   console.log(JSON.stringify(optional(label, n)), log.join(","));
 >console : var console: Console
 >log : (method) Console.log(...data: any[]): void

@@ -849,7 +849,8 @@
 | TASK-806 | Keep an arm after one that always matches out of the conditional-expression form | Complete | 2026-10-14 | 2026-10-14 | [TASK-806](./TASK-806-arm-after-total-arm-inline.md) |
 | TASK-807 | Regenerate the matrix diagnostic baselines left stale since TASK-514 | Complete | 2026-10-14 | 2026-10-14 | [TASK-807](./TASK-807-stale-matrix-diagnostic-baselines.md) |
 | TASK-808 | Run the test gates on pull requests only, not on the deploy path | Complete | 2026-10-14 | 2026-10-14 | [TASK-808](./TASK-808-deploy-path-ci.md) |
+| TASK-809 | Move to TypeScript 7.1.2 | In progress | 2026-12-23 | — | [TASK-809](./TASK-809-typescript-7-1-2.md) |
 
 ## Next task number
 
-**TASK-809**
+**TASK-810**

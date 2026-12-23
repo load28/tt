@@ -277,7 +277,7 @@ pub fn mapper_diagnostic(diagnostic: &Diagnostic) -> serde_json::Value {
 /// A projection that recovered from malformed syntax compiled a copy of the
 /// source whose `recovered` byte ranges hold placeholders, so a chunk copied
 /// from inside one of them is not the original text there. TypeScript
-/// rejects a `Verbatim` span whose two sides differ (TS100029), so those
+/// rejects a `Verbatim` span whose two sides differ (TS18073), so those
 /// stretches are `Atom` spans owned by the whole recovered range, with no
 /// features, like glue.
 ///

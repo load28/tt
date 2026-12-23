@@ -4,8 +4,9 @@
 //!
 //! A type ends where the next token cannot continue it. Array suffixes,
 //! type arguments, conditional `extends`, and predicates `is` continue a
-//! type only on the same line, as in TypeScript's parser; `|`, `&`, and a
-//! qualified name's `.` continue it across a line terminator.
+//! type only on the same line, as in TypeScript's parser; `|`, `&`, a
+//! qualified name's `.`, and an `infer` type parameter's `extends` continue
+//! it across a line terminator.
 
 use super::{Frame, Machine, Out, Peek, Tk, Tok, TokenFacts};
 use std::cell::RefCell;
@@ -29,6 +30,12 @@ pub(super) struct Type {
     signature: bool,
     /// The atom is `import`, whose `(…)` is part of it.
     import: bool,
+    /// `infer` came first, so the next word names its type parameter.
+    infer: bool,
+    /// The atom is an `infer` type parameter's name, whose `extends`
+    /// constraint continues it across a line terminator
+    /// (`tryParseConstraintOfInferType`).
+    inferred: bool,
     /// Conditional types waiting for `?`, and for `:`.
     pending_question: u8,
     pending_colon: u8,
@@ -41,6 +48,8 @@ impl Type {
             parameters: false,
             signature: false,
             import: false,
+            infer: false,
+            inferred: false,
             pending_question: 0,
             pending_colon: 0,
         }
@@ -78,6 +87,7 @@ impl Machine<'_> {
         let same_line = !tok.line_break;
         let parameters = std::mem::take(&mut ty.parameters);
         let import = std::mem::take(&mut ty.import);
+        let inferred = std::mem::take(&mut ty.inferred);
         match tok.kind {
             Tk::Punct(b'.' | b'|' | b'&') => {
                 ty.atom = false;
@@ -99,7 +109,7 @@ impl Machine<'_> {
                 self.open_type_group(b')');
                 Out::Consumed
             }
-            Tk::Word if same_line && tok.text == "extends" => {
+            Tk::Word if (same_line || inferred) && tok.text == "extends" => {
                 ty.atom = false;
                 ty.pending_question += 1;
                 self.push_frame(Frame::Type(ty));
@@ -137,8 +147,10 @@ impl Machine<'_> {
             Tk::Word => {
                 if self.type_operator(tok) {
                     ty.signature |= tok.text == "new";
+                    ty.infer = tok.text == "infer";
                 } else {
                     ty.atom = true;
+                    ty.inferred = std::mem::take(&mut ty.infer);
                     ty.import = tok.text == "import";
                 }
                 self.push_frame(Frame::Type(ty));
@@ -304,15 +316,17 @@ impl Machine<'_> {
 
     /// Whether the word `tok`, where a type begins, is a prefix of the type
     /// after it rather than a type name, as TypeScript's parser decides:
-    /// `keyof`, `unique`, `readonly` (`parseTypeOperatorOrHigher`), `infer`
-    /// (`parseInferType`), `typeof` (`parseTypeQuery`), and `new` always;
+    /// `typeof` (`parseTypeQuery`) and `new` always; `keyof`, `unique`,
+    /// `readonly` and `infer` except before a `.`, where they name a
+    /// namespace (`parseTypeOperatorOrHigher`);
     /// `abstract` only before `new` (`isStartOfFunctionTypeOrConstructorType`);
     /// `asserts` only before an identifier or keyword on the same line
     /// (`nextTokenIsIdentifierOrKeywordOnSameLine`, an assertion
     /// predicate).
     fn type_operator(&self, tok: &Tok<'_>) -> bool {
         match tok.text {
-            "keyof" | "unique" | "readonly" | "infer" | "typeof" | "new" => true,
+            "typeof" | "new" => true,
+            "keyof" | "unique" | "readonly" | "infer" => self.next_after(tok).0 != Some(b'.'),
             "abstract" => self.next_after(tok).1 == Some("new"),
             "asserts" => {
                 let (_, next_word, next_break) = self.next_after(tok);

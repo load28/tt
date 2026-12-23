@@ -67,7 +67,7 @@ After installing both VSIX files, enable TypeScript 7 in the editor:
 ### Use the CLI
 
 ```sh
-bun add -d @openload28/tt-lang@next typescript@7.1.0-dev.20260826.1
+bun add -d @openload28/tt-lang@next typescript@7.1.2
 bunx ttc -o build src        # emit TypeScript
 bunx ttc --check src         # check tt
 bunx ttc --check-types src   # check tt and TypeScript

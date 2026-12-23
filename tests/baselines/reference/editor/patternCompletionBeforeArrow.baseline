@@ -1,7 +1,7 @@
 === completions /*payloadFirstArm*/ patternCompletionBeforeArrow.tt:3:57 ===
   | export function a(s: Shape) { return match (s) { Circle() }; }
   |                                                         ^ /*payloadFirstArm*/
-completion: 1009 item(s), member false, probe yes
+completion: 1024 item(s), member false, probe yes
   Shape (Variable, 11)
   a (Function, 11)
   arguments (Variable, 11)
@@ -11,7 +11,7 @@ completion: 1009 item(s), member false, probe yes
   e (Function, 11)
   g (Function, 11)
   s (Variable, 11)
-  ... 1000 global or keyword item(s) (sortText 15, no source)
+  ... 1015 global or keyword item(s) (sortText 15, no source)
 ttCompletions: pattern true, member null
   radius (field) "radius: number"
 patternCompletions:
@@ -22,7 +22,7 @@ editor completion: 1 item(s)
 === completions /*payloadFirstArmMultiline*/ patternCompletionBeforeArrow.tt:6:12 ===
   |     Circle()
   |            ^ /*payloadFirstArmMultiline*/
-completion: 1009 item(s), member false, probe yes
+completion: 1024 item(s), member false, probe yes
   Shape (Variable, 11)
   a (Function, 11)
   arguments (Variable, 11)
@@ -32,7 +32,7 @@ completion: 1009 item(s), member false, probe yes
   e (Function, 11)
   g (Function, 11)
   s (Variable, 11)
-  ... 1000 global or keyword item(s) (sortText 15, no source)
+  ... 1015 global or keyword item(s) (sortText 15, no source)
 ttCompletions: pattern true, member null
   radius (field) "radius: number"
 patternCompletions:

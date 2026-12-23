@@ -1,7 +1,7 @@
 === completions /*iflet*/ completionAtUnfinishedPatternPositions.tt:7:10 ===
   |   if let  = o { }
   |          ^ /*iflet*/
-completion: 1050 item(s), member false, probe yes
+completion: 1065 item(s), member false, probe yes
   Opt (Variable, 11)
   Shape (Variable, 11)
   arguments (Variable, 11)
@@ -12,7 +12,7 @@ completion: 1050 item(s), member false, probe yes
   s (Variable, 11)
   u (Variable, 11)
   w (Variable, 11)
-  ... 1040 global or keyword item(s) (sortText 15, no source)
+  ... 1055 global or keyword item(s) (sortText 15, no source)
 ttCompletions: pattern true, member null
   Circle (case) "Shape.Circle(radius: number)"
   Point (case) "Shape.Point"
@@ -32,7 +32,7 @@ editor completion: 2 item(s)
 === completions /*elseiflet*/ completionAtUnfinishedPatternPositions.tt:8:40 ===
   |   if let Has(item) = o { } else if let  = o { }
   |                                        ^ /*elseiflet*/
-completion: 1050 item(s), member false, probe yes
+completion: 1065 item(s), member false, probe yes
   Opt (Variable, 11)
   Shape (Variable, 11)
   arguments (Variable, 11)
@@ -43,7 +43,7 @@ completion: 1050 item(s), member false, probe yes
   s (Variable, 11)
   u (Variable, 11)
   w (Variable, 11)
-  ... 1040 global or keyword item(s) (sortText 15, no source)
+  ... 1055 global or keyword item(s) (sortText 15, no source)
 ttCompletions: pattern true, member null
   Circle (case) "Shape.Circle(radius: number)"
   Point (case) "Shape.Point"

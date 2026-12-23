@@ -145,13 +145,7 @@ fn the_language_service_keeps_the_lowered_arrangement_without_a_configured_insta
             with_installed_tt_mapper(&dir);
         }
         if case == "foreign mapper" {
-            let config = dir.join("tsconfig.json");
-            let text = fs::read_to_string(&config).unwrap().replacen(
-                "\"contentMappers\": [",
-                "\"contentMappers\": [{ \"package\": \"foo-mapper\", \"extensions\": [\".foo\"] }, ",
-                1,
-            );
-            fs::write(config, text).unwrap();
+            with_foreign_content_mapper(&dir);
         }
         let mut project = language_project(&dir, "src/c.ts");
         let diagnostics = project
@@ -161,6 +155,45 @@ fn the_language_service_keeps_the_lowered_arrangement_without_a_configured_insta
             diagnostics.iter().any(|d| d.code == 2307),
             "{case}: {diagnostics:?}"
         );
+    }
+}
+
+fn with_foreign_content_mapper(dir: &Path) {
+    let config = dir.join("tsconfig.json");
+    let text = fs::read_to_string(&config).unwrap().replacen(
+        "\"contentMappers\": [",
+        "\"contentMappers\": [{ \"package\": \"foo-mapper\", \"extensions\": [\".foo\"] }, ",
+        1,
+    );
+    fs::write(config, text).unwrap();
+}
+
+fn with_installed_foreign_mapper(dir: &Path) {
+    let package = dir.join("node_modules/foo-mapper");
+    fs::create_dir_all(&package).unwrap();
+    let manifest = serde_json::json!({
+        "name": "foo-mapper",
+        "version": "0.0.0-test",
+        "typescript": { "contentMapper": { "exec": ["foo-mapper-is-never-run"] } },
+    });
+    fs::write(package.join("package.json"), manifest.to_string()).unwrap();
+}
+
+#[test]
+fn another_content_mapper_beside_tts_changes_no_answer_where_extension_probing_resolves() {
+    require_tsgo!();
+    for installed in [false, true] {
+        let alone = module_project("module", "esnext", "bundler", false, RELATIVE_SOURCES);
+        let beside = module_project("module", "esnext", "bundler", false, RELATIVE_SOURCES);
+        with_tt_content_mapper(&beside);
+        with_installed_tt_mapper(&beside);
+        with_foreign_content_mapper(&beside);
+        if installed {
+            with_installed_foreign_mapper(&beside);
+        }
+        let expected = language_answers(&alone);
+        assert!(!expected.contains("2307"), "{expected}");
+        assert_eq!(language_answers(&beside), expected, "installed: {installed}");
     }
 }
 
@@ -247,6 +280,36 @@ fn a_mapped_project_answers_for_a_tt_file_outside_its_configuration() {
         .unwrap()
         .expect("hover");
     assert!(hover.signature.ends_with(": 7"), "{hover:?}");
+}
+
+#[test]
+fn a_mapper_installed_above_the_project_serves_its_modules() {
+    require_tsgo!();
+    let dir = module_project("module", "nodenext", "nodenext", true, RELATIVE_SOURCES);
+    with_tt_content_mapper(&dir);
+    with_installed_tt_mapper(&dir);
+    fs::create_dir_all(dir.join("packages/app")).unwrap();
+    for name in ["package.json", "tsconfig.json", "src"] {
+        fs::rename(dir.join(name), dir.join("packages/app").join(name)).unwrap();
+    }
+    let mut project = language_project(&dir, "packages/app/src/c.ts");
+    let c = source_path(&dir, "packages/app/src/c.ts");
+    let c_source = relative_source("src/c.ts");
+    let diagnostics = project.service_diagnostics(&c).unwrap();
+    assert_eq!(
+        diagnostics.iter().map(|d| d.code).collect::<Vec<_>>(),
+        vec![2322],
+        "{diagnostics:?}"
+    );
+    let definition = project
+        .definition(&c, utf16_position(c_source, "A.X"))
+        .unwrap();
+    assert!(
+        definition
+            .iter()
+            .any(|location| location.path == source_path(&dir, "packages/app/src/a.tt")),
+        "{definition:?}"
+    );
 }
 
 #[test]

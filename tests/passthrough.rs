@@ -963,6 +963,19 @@ fn a_using_declaration_in_a_for_statement_and_a_function_as_an_if_clause() {
 }
 
 #[test]
+fn typescript_7_1_module_attributes_namespace_types_and_source_imports() {
+    assert_passthrough(
+        "declare module \"*.css\" with { type: \"css\" } {\n  export const sheet: CSSStyleSheet;\n}\ndeclare module \"*.svg\"\nwith { readonly type: \"svg\" };\n",
+    );
+    assert_passthrough(
+        "declare namespace keyof {\n  export interface Option { name: string }\n}\ntype Name = keyof.Option\ntype Keys = keyof keyof.Option\n;[1].length\n",
+    );
+    assert_passthrough(
+        "import source wasm from \"./a.wasm\";\nconst later = import.source(\"./b.wasm\");\n",
+    );
+}
+
+#[test]
 fn rules_typescript_checks_after_parsing_are_left_to_typescript() {
     for source in [
         "function f(await: number) { return await; }\nasync function await(): Promise<void> {}\n",

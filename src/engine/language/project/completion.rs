@@ -23,11 +23,14 @@ impl Project {
         let mut answer = self.service_completion(path, position, member, trigger)?;
         let (doc, path) = self.serve(path)?;
         let documents = self.overlays.clone();
-        for entry in tt_module_entries(&path, &doc.source, position, &documents.read()) {
-            if !answer.items.iter().any(|item| item.label == entry.label) {
-                answer.items.push(entry);
-            }
-        }
+        list_tt_modules(
+            self.session(),
+            &path,
+            &doc.source,
+            position,
+            &documents.read(),
+            &mut answer.items,
+        );
         if let Some(crate::engine::completions::PatternQuestion {
             typed: Some(crate::engine::completions::TypedSite::Field { written, .. }),
             ..

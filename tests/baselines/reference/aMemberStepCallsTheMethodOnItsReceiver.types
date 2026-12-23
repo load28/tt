@@ -45,6 +45,7 @@ class Derived extends Base {
 >Derived : class Derived
 >Base : class Base
     #p(n: number) { return n - this.k; }
+>#p : (method) Derived.#p(n: number): number
 >n : (parameter) n: number
 >n : (parameter) n: number
 >k : (property) Base.k: number
@@ -54,6 +55,7 @@ class Derived extends Base {
 >x : (parameter) x: number
 >x : (parameter) x: number
 >m : (method) Base.m(n: number): number
+>#p : (method) Derived.#p(n: number): number
     parent() { return [4].map(x => x |> super.m); }
 >parent : (method) Derived.parent(): number[]
 >map : (method) Array<number>.map<number>(callbackfn: (value: number, index: number, array: number[]) => number, thisArg?: any): number[]
@@ -63,6 +65,7 @@ class Derived extends Base {
     composed() { return flow |> super.m |> this.#p; }
 >composed : (method) Derived.composed(): (n: number) => number
 >m : (method) Base.m(n: number): number
+>#p : (method) Derived.#p(n: number): number
 const gen = { id<T>(v: T): T { return v; } };
 >gen : const gen: {
 >       id<T>(v: T): T;

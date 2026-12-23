@@ -120,13 +120,14 @@ GitHub prerelease로 자동 게시합니다. `N`은 GitHub Actions 실행 번호
 `@openload28/tt-lang@next`로 항상 현재 Nightly를 설치할 수 있습니다.
 
 릴리스에는 `tt-typescript-preview-<버전>-<플랫폼>.vsix`도 첨부됩니다 — 저장소가
-고정한 TypeScript 나이틀리와 같은 커밋에서 빌드한 VS Code 확장으로, 마켓플레이스의
-TypeScript Native Preview가 content mapper를 싣기 전까지의 에디터 짝입니다
-(TASK-258). 확장 버전은 핀에서 유도되므로(`7.1.0-dev.YYYYMMDD.N` →
-`0.YYYYMMDD.N`) 핀이 움직일 때만 바뀝니다. 확장 ID는 업스트림 그대로
-(`TypeScriptTeam.native-preview`)입니다 — 내장 TypeScript 확장이 그 ID에만
-양보하기 때문이며(TASK-259), 마켓플레이스 정식 프리뷰가 매퍼를 실으면 같은
-ID의 자동 업데이트가 이 빌드를 교체하고 이 동봉은 제거합니다.
+고정한 TypeScript와 같은 커밋에서 빌드한 VS Code 확장에 tt의 기능 소유권 패치를
+더한 에디터 짝입니다(TASK-258, TASK-372). The Marketplace extension serves
+content mappers since TypeScript 7.1, but it has no way for a companion to own
+a language feature, so the packaging stays (TASK-809). 확장 버전은 핀에서
+유도되므로 핀이 움직일 때만 바뀝니다: a nightly pin `X.Y.Z-dev.YYYYMMDD.N` gives
+`0.YYYYMMDD.N`, and a release pin gives `0.YYYYMMDD.0` from the UTC date of its
+source commit. 확장 ID는 업스트림 그대로(`TypeScriptTeam.native-preview`)입니다 —
+내장 TypeScript 확장이 그 ID에만 양보하기 때문입니다(TASK-259).
 
 예약 실행 전에 현재 `main`을 Nightly로 게시해야 하면 CI를 수동 실행합니다.
 

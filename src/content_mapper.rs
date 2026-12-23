@@ -13,8 +13,8 @@
 //! — and every surface of that TypeScript (CLI `tsc --runExternalCode`,
 //! the LSP server, `--build`, `--watch`) resolves `.tt` imports through
 //! this mode. The contract is typescript-go PR #4712 ("Content mappers");
-//! the wire facts below were measured against the pinned
-//! `typescript@7.1.0-dev.20260826.1` (TASK-257).
+//! the wire facts below were measured in TASK-257 and hold for the pinned
+//! `typescript@7.1.2` (TASK-809).
 //!
 //! The protocol is JSON-RPC 2.0 over stdio with `Content-Length` framing
 //! (the LSP base protocol). TypeScript sends every request; the mapper

@@ -61,7 +61,7 @@ editor completion: 2 item(s)
 === completions /*orLetElse*/ statementPatternCompletionsFollowTheSubjectType.tt:8:24 ===
   |   const Has(item: a) | (item: a) = o else { return; };
   |                        ^ /*orLetElse*/
-completion: 1047 item(s), member false, probe no
+completion: 1062 item(s), member false, probe no
   Has (Variable, 11)
   Opt (Variable, 11)
   Shape (Variable, 11)
@@ -69,7 +69,7 @@ completion: 1047 item(s), member false, probe no
   f (Function, 11)
   item (Variable, 11)
   o (Variable, 11)
-  ... 1040 global or keyword item(s) (sortText 15, no source)
+  ... 1055 global or keyword item(s) (sortText 15, no source)
 ttCompletions: pattern true, member null
   Has (case) "Opt.Has(item: T)" covered
   Nope (case) "Opt.Nope"

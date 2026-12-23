@@ -1,12 +1,12 @@
 {
   "repository": "https://github.com/microsoft/TypeScript.git",
-  "commit": "5739027c9a7df24e27123f453a50c011b37717b6",
-  "typescript": "7.1.0-dev.20260826.1",
+  "commit": "715a8bf8d11b6ffac48be74167ea8caefa09e7a7",
+  "typescript": "7.1.2",
   "license": "Apache-2.0",
   "notices": ["LICENSE.txt", "NOTICE.txt"],
   "trees": {
-    "tsc/testdata/tests/cases/compiler": "94ad8b748a31aa89b0aaef99b6013ce5e23ab6b5",
-    "tsc/testdata/tests/cases/conformance": "cd94f45aa8f6d7445692b9ca7bd89a1ecdc2d764",
-    "tsc/internal/fourslash/tests": "e22a52dabdd2807bbc1e61e24dba1683629ec330"
+    "tsc/testdata/tests/cases/compiler": "16f53fb5a13fac12001cea1e71f8dc4af68c9d4a",
+    "tsc/testdata/tests/cases/conformance": "c740aaa64cfb563c59e9b82792ed5f0c110079ce",
+    "tsc/internal/fourslash/tests": "2187289554327d8c798204354d1d3275ac5bb2c9"
   }
 }

@@ -25,7 +25,9 @@ conformance/classes/members/privateNames/privateNameEnum.ts	rejected verify-fail
 conformance/classes/members/privateNames/privateNameInObjectLiteral-1.ts	rejected verify-failed	not valid TypeScript: TypeScript reports TS18016 for what the output self-check rejects
 conformance/classes/members/privateNames/privateNameInObjectLiteral-2.ts	rejected verify-failed	not valid TypeScript: TypeScript reports TS18016 for what the output self-check rejects
 conformance/classes/members/privateNames/privateNameInObjectLiteral-3.ts	rejected verify-failed	not valid TypeScript: TypeScript reports TS18016 for what the output self-check rejects
+conformance/classes/members/privateNames/privateNamesNotAllowedAsDestructuringPatterns.ts	rejected verify-failed	not valid TypeScript: TypeScript reports TS18064 for what the output self-check rejects
 conformance/classes/propertyMemberDeclarations/propertyNamedConstructor.ts	rejected verify-failed	not valid TypeScript: TypeScript reports TS18006 for what the output self-check rejects
+conformance/decorators/decoratorMetadata-jsdoc.ts	rejected verify-failed	not valid TypeScript: TypeScript reports TS17019 for what the output self-check rejects
 conformance/es2019/importMeta/importMeta.ts#assignmentTargets.ts	rejected verify-failed	not valid TypeScript: TypeScript reports TS2364 for what the output self-check rejects
 conformance/es2019/importMeta/importMeta.ts#moduleLookingFile01.ts	rejected verify-failed	not valid TypeScript: TypeScript reports TS17012 for what the output self-check rejects
 conformance/es2019/importMeta/importMeta.ts#scriptLookingFile01.ts	rejected verify-failed	not valid TypeScript: TypeScript reports TS17012 for what the output self-check rejects
@@ -37,6 +39,11 @@ conformance/importDefer/importDeferFromInvalid.ts#b.ts	rejected verify-failed	no
 conformance/importDefer/importDeferInvalidDefault.ts#b.ts	rejected verify-failed	not valid TypeScript: TypeScript reports TS18058 for what the output self-check rejects
 conformance/importDefer/importDeferInvalidNamed.ts#b.ts	rejected verify-failed	not valid TypeScript: TypeScript reports TS18059 for what the output self-check rejects
 conformance/importDefer/importMetaPropertyInvalidInCall.ts#b.ts	rejected verify-failed	not valid TypeScript: TypeScript reports TS18061 for what the output self-check rejects
+conformance/importSource/importSource4.ts#b.ts	rejected verify-failed	not valid TypeScript: TypeScript reports TS18112 for what the output self-check rejects
+conformance/importSource/importSource4.ts#c.ts	rejected verify-failed	not valid TypeScript: TypeScript reports TS18112 for what the output self-check rejects
+conformance/importSource/importSource4.ts#d.ts	rejected verify-failed	not valid TypeScript: TypeScript reports TS18112 for what the output self-check rejects
+conformance/importSource/importSource4.ts#e.ts	rejected verify-failed	not valid TypeScript: TypeScript reports TS18111 for what the output self-check rejects
+conformance/importSource/importSource5.ts#f.ts	rejected verify-failed	not valid TypeScript: TypeScript reports TS18061 for what the output self-check rejects
 conformance/parser/ecmascript2018/asyncGenerators/parser.asyncGenerators.classMethods.es2018.ts#yieldInParameterInitializerIsError.ts	rejected verify-failed	not valid TypeScript: TypeScript reports TS2523 for what the output self-check rejects
 conformance/parser/ecmascript2018/asyncGenerators/parser.asyncGenerators.functionDeclarations.es2018.ts#yieldInParameterInitializerIsError.ts	rejected verify-failed	not valid TypeScript: TypeScript reports TS2523 for what the output self-check rejects
 conformance/parser/ecmascript2018/asyncGenerators/parser.asyncGenerators.functionExpressions.es2018.ts#yieldInParameterInitializerIsError.ts	rejected verify-failed	not valid TypeScript: TypeScript reports TS2523 for what the output self-check rejects
