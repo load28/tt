@@ -3519,6 +3519,14 @@ impl<I: Tokens> Parser<I> {
         trace_cur!(self, parse_ts_type_operator_or_higher);
         debug_assert!(self.input().syntax().typescript());
 
+        if matches!(
+            self.input().cur(),
+            Token::Keyof | Token::Unique | Token::Readonly | Token::Infer
+        ) && peek!(self).is_some_and(|peek| peek == Token::Dot)
+        {
+            return self.parse_ts_array_type_or_higher(false);
+        }
+
         let operator = if self.input().is(Token::Keyof) {
             Some(TsTypeOperatorOp::KeyOf)
         } else if self.input().is(Token::Unique) {
@@ -4435,6 +4443,7 @@ impl<I: Tokens> Parser<I> {
             span: self.span(start),
             declare: false,
             id: TsModuleName::Ident(id.into()),
+            attributes: None,
             body: Some(body),
             global: false,
             namespace,
@@ -4458,6 +4467,12 @@ impl<I: Tokens> Parser<I> {
             unexpected!(self, "global or a string literal");
         };
 
+        let attributes = if !global && self.input_mut().eat(Token::With) {
+            Some(Box::new(TsType::from(self.parse_ts_type_lit()?)))
+        } else {
+            None
+        };
+
         let body = if self.input().is(Token::LBrace) {
             Some(self.parse_ts_module_block().map(TsNamespaceBody::from)?)
         } else {
@@ -4470,6 +4485,7 @@ impl<I: Tokens> Parser<I> {
             declare: false,
             id,
             global,
+            attributes,
             body,
             namespace: false,
         }))
@@ -4797,6 +4813,7 @@ impl<I: Tokens> Parser<I> {
                             declare: false,
                             namespace: false,
                             id,
+                            attributes: None,
                             body,
                         }
                         .into(),

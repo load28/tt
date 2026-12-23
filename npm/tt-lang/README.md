@@ -21,7 +21,7 @@ bunx @openload28/create-tt@next init
 looks. The TT installer does not add it for you:
 
 ```sh
-bun add -d @openload28/tt-lang@next typescript@7.1.0-dev.20260826.1
+bun add -d @openload28/tt-lang@next typescript@7.1.2
 ```
 
 Content mappers and `ttc --types` both use APIs that arrived in TypeScript

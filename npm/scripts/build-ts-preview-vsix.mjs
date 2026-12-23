@@ -1,12 +1,13 @@
 /* --------------------------------------------------------------------------
- * build-ts-preview-vsix — package the TypeScript preview VS Code extension
- * that matches this repository's pinned TypeScript nightly (TASK-258).
+ * build-ts-preview-vsix — package the TypeScript VS Code extension that
+ * matches this repository's pinned TypeScript (TASK-258, TASK-809).
  *
  *   node npm/scripts/build-ts-preview-vsix.mjs <out-dir>
  *
- * The marketplace's "TypeScript Native Preview" predates content mappers,
- * so tt ships an editor counterpart built from the exact commit the pinned
- * `typescript` nightly records (npm metadata `gitHead`):
+ * The published extension serves content mappers but has no way for a
+ * companion to own a language feature, so tt ships an editor counterpart
+ * built from the exact commit the pinned `typescript` package records (npm
+ * metadata `gitHead`):
  *
  *   1. read the pin from the repository's package.json
  *   2. `npm view` its gitHead, sparse-clone microsoft/TypeScript there
@@ -14,14 +15,15 @@
  *      build and test `packages/vscode-typescript` with upstream scripts
  *   4. keep the identity required by VS Code's built-in service handoff,
  *      with explicit modification provenance and LICENSE/NOTICE retained
- *   5. for each supported platform: copy the same-version platform npm
- *      package's `lib/` (tsgo executable + default libs — the extension
- *      activates from its packaged executable, TASK-257 issue log) and
- *      `vsce package --target` it
+ *   5. for each supported platform: stage the extension with the pinned
+ *      `typescript` package and its platform package under `node_modules`,
+ *      where the extension looks for its executable and as upstream's
+ *      Herebyfile packages it, and `vsce package --target` it
  *
- * The extension version derives from the pin (`7.1.0-dev.YYYYMMDD.N` →
- * `0.YYYYMMDD.N`), so a re-run of the same pin reproduces the same VSIX
- * and the version only moves when the pin moves.
+ * The extension version derives from the pin (`X.Y.Z-dev.YYYYMMDD.N` →
+ * `0.YYYYMMDD.N`; a release takes its source commit's UTC date, `0.YYYYMMDD.0`),
+ * so a re-run of the same pin reproduces the same VSIX and the version only
+ * moves when the pin moves.
  * ----------------------------------------------------------------------- */
 import { execFileSync } from "node:child_process";
 import { chmodSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -51,22 +53,22 @@ export const PLATFORMS = [
 export const EXTENSION_IDENTITY = {
   publisher: "TypeScriptTeam",
   name: "native-preview",
-  displayName: "TypeScript (Native Preview)",
+  displayName: "TypeScript 7",
 };
 
 /**
- * The extension version a TypeScript nightly pin maps to:
- * `7.1.0-dev.20260826.1` → `0.20260826.1`. Deterministic on purpose — the
- * version moves only when the pin moves.
+ * The extension version a TypeScript pin maps to:
+ * `7.1.0-dev.20260826.1` → `0.20260826.1`, and `7.1.2` built from a commit of
+ * 2026-12-17 → `0.20261217.0`. Deterministic on purpose — the version moves
+ * only when the pin moves.
  */
-export function extensionVersionFor(pin) {
-  const match = /^\d+\.\d+\.\d+-dev\.(\d{8})\.(\d+)$/.exec(pin);
-  if (!match) {
-    throw new Error(
-      `cannot derive an extension version from typescript pin "${pin}" — expected an X.Y.Z-dev.YYYYMMDD.N nightly`,
-    );
-  }
-  return `0.${match[1]}.${match[2]}`;
+export function extensionVersionFor(pin, sourceDate) {
+  const nightly = /^\d+\.\d+\.\d+-dev\.(\d{8})\.(\d+)$/.exec(pin);
+  if (nightly) return `0.${nightly[1]}.${nightly[2]}`;
+  if (/^\d+\.\d+\.\d+$/.test(pin) && /^\d{8}$/.test(sourceDate ?? "")) return `0.${sourceDate}.0`;
+  throw new Error(
+    `cannot derive an extension version from typescript pin "${pin}" — expected an X.Y.Z-dev.YYYYMMDD.N nightly, or an X.Y.Z release with its source commit's YYYYMMDD date`,
+  );
 }
 
 /** The VSIX file name for one platform build. */
@@ -89,16 +91,40 @@ function run(command, args, options = {}) {
 
 /** The patch is reviewed against this exact source; a pin update must review
  * the ownership API again instead of silently losing the editor contract. */
-export const OWNERSHIP_PATCH_BASE = "5739027c9a7df24e27123f453a50c011b37717b6";
+export const OWNERSHIP_PATCH_BASE = "715a8bf8d11b6ffac48be74167ea8caefa09e7a7";
 
 export function applyEditorOwnershipPatch(checkout, gitHead) {
   if (gitHead !== OWNERSHIP_PATCH_BASE) {
     throw new Error(`review the content-mapper ownership patch for TypeScript ${gitHead}; expected ${OWNERSHIP_PATCH_BASE}`);
   }
   const patch = fileURLToPath(new URL("../patches/typescript-content-mapper-ownership.patch", import.meta.url));
-  // The repository stores LF patches; upstream source uses CRLF.
-  run("git", ["apply", "--check", "--ignore-space-change", patch], { cwd: checkout });
-  run("git", ["apply", "--ignore-space-change", "--whitespace=nowarn", patch], { cwd: checkout });
+  run("git", ["apply", "--check", patch], { cwd: checkout });
+  run("git", ["apply", patch], { cwd: checkout });
+}
+
+/** Lay out one platform's extension: the built extension, the pinned
+ * `typescript` package, and that platform's executable package beside it. */
+export function stageExtension({ extensionDir, stageDir, typescriptDir, platformDir, npmPackage, target, manifest }) {
+  cpSync(extensionDir, stageDir, {
+    recursive: true,
+    filter: source => !["node_modules", "tsconfig.json"].includes(path.basename(source)),
+  });
+  cpSync(typescriptDir, path.join(stageDir, "node_modules/typescript"), { recursive: true });
+  const embedded = path.join(stageDir, "node_modules", npmPackage);
+  cpSync(platformDir, embedded, { recursive: true });
+  chmodSync(path.join(embedded, "lib", executableName(target)), 0o755);
+  writeFileSync(path.join(stageDir, "package.json"), JSON.stringify(manifest, undefined, 4));
+}
+
+function executableName(target) {
+  return target.startsWith("win32-") ? "tsc.exe" : "tsc";
+}
+
+function unpack(spec, directory) {
+  mkdirSync(directory, { recursive: true });
+  const tarball = run("npm", ["pack", spec, "--ignore-scripts", "--pack-destination", directory]).trim();
+  run("tar", ["-xzf", path.join(directory, tarball), "-C", directory]);
+  return path.join(directory, "package");
 }
 
 function main() {
@@ -109,20 +135,23 @@ function main() {
   }
   const repoRoot = path.resolve(fileURLToPath(import.meta.url), "../../..");
   const pin = pinnedTypeScript(readFileSync(path.join(repoRoot, "package.json"), "utf8"));
-  const version = extensionVersionFor(pin);
   const gitHead = run("npm", ["view", `typescript@${pin}`, "gitHead"]).trim();
   if (!/^[0-9a-f]{40}$/.test(gitHead)) {
     throw new Error(`typescript@${pin} records no usable gitHead: "${gitHead}"`);
   }
-  console.log(`typescript ${pin} → gitHead ${gitHead} → extension ${version}`);
 
   const work = mkdtempSync(path.join(tmpdir(), "tt-ts-preview-"));
   try {
-    // The exact source the pinned nightly was built from. A blobless clone
+    // The exact source the pinned package was built from. A blobless clone
     // fetches only the files the checkout touches.
     const checkout = path.join(work, "TypeScript");
     run("git", ["clone", "--filter=blob:none", "--no-checkout", "https://github.com/microsoft/TypeScript", checkout]);
     run("git", ["-C", checkout, "checkout", gitHead]);
+    const sourceDate = run("git", ["-C", checkout, "log", "-1", "--format=%cd", "--date=format-local:%Y%m%d"], {
+      env: { ...process.env, TZ: "UTC" },
+    }).trim();
+    const version = extensionVersionFor(pin, sourceDate);
+    console.log(`typescript ${pin} → gitHead ${gitHead} → extension ${version}`);
 
     applyEditorOwnershipPatch(checkout, gitHead);
     // Upstream's own build and tests, from upstream's own lockfile.
@@ -132,35 +161,29 @@ function main() {
     run("npm", ["test"], { cwd: extensionDir });
 
     // Our identity, upstream's provenance. LICENSE/NOTICE ship as-is.
-    const manifestPath = path.join(extensionDir, "package.json");
-    const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
+    const manifest = JSON.parse(readFileSync(path.join(extensionDir, "package.json"), "utf8"));
     manifest.publisher = EXTENSION_IDENTITY.publisher;
     manifest.name = EXTENSION_IDENTITY.name;
     manifest.displayName = EXTENSION_IDENTITY.displayName;
     manifest.description = `TypeScript ${pin} language server with content mapper support, packaged by tt. Based on microsoft/TypeScript@${gitHead.slice(0, 12)} with tt's content-mapper feature ownership patch.`;
     manifest.version = version;
     manifest.bundledTypeScriptVersion = pin;
-    writeFileSync(manifestPath, JSON.stringify(manifest, undefined, 4));
+    manifest.dependencies = { typescript: pin };
     cpSync(path.join(checkout, "NOTICE.txt"), path.join(extensionDir, "NOTICE.txt"));
 
     mkdirSync(outDir, { recursive: true });
+    const typescriptDir = unpack(`typescript@${pin}`, path.join(work, "typescript"));
     for (const { target, npmPackage } of PLATFORMS) {
-      // The same-version platform package carries lib/: the tsgo
-      // executable and the default lib files, in the layout the extension
-      // resolves first (TASK-257: no executable, no activation).
-      const platformDir = path.join(work, target);
-      mkdirSync(platformDir, { recursive: true });
-      const tarball = run("npm", ["pack", `${npmPackage}@${pin}`, "--pack-destination", platformDir]).trim();
-      run("tar", ["-xzf", path.join(platformDir, tarball), "-C", platformDir]);
-
-      const libDir = path.join(extensionDir, "lib");
-      rmSync(libDir, { recursive: true, force: true });
-      cpSync(path.join(platformDir, "package/lib"), libDir, { recursive: true });
-      const exe = target === "win32-x64" ? "tsc.exe" : "tsc";
-      chmodSync(path.join(libDir, exe), 0o755);
+      const platformDir = unpack(`${npmPackage}@${pin}`, path.join(work, target, "platform"));
+      const stageDir = path.join(work, target, "extension");
+      stageExtension({ extensionDir, stageDir, typescriptDir, platformDir, npmPackage, target, manifest });
 
       const vsix = path.resolve(outDir, vsixName(version, target));
-      run("npx", ["--yes", "@vscode/vsce@3.9.2", "package", "--no-dependencies", "--allow-unused-files-pattern", "--target", target, "--out", vsix], { cwd: extensionDir });
+      run(path.join(checkout, "node_modules/.bin/vsce"), ["package", version, "--no-update-package-json", "--no-yarn", "--out", vsix, "--target", target], { cwd: stageDir });
+      const executable = `extension/node_modules/${npmPackage}/lib/${executableName(target)}`;
+      if (!run("unzip", ["-Z1", vsix]).split("\n").includes(executable)) {
+        throw new Error(`${vsix} does not carry ${executable}, so the extension could not start a server`);
+      }
       console.log(`packaged ${vsix}`);
     }
   } finally {

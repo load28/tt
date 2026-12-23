@@ -3,16 +3,16 @@
  * ttc drives the TypeScript a project installed and looks nowhere else
  * (`src/typescript/toolchain.rs`), so a version is not a detail: what the
  * documentation tells a reader to install is what their editor and build
- * will run. Everyone therefore gets the same exact prerelease this
+ * will run. Everyone therefore gets the same exact release this
  * repository tests against — a user runs the compiler against the
- * TypeScript it was verified with, and an upstream nightly published
+ * TypeScript it was verified with, and an upstream release published
  * tonight cannot change their build tomorrow (TASK-256).
  *
- * What nothing may say is `typescript@7`: npm ranges do not match
- * prereleases, so it resolves to the 7.0 line, whose API client cannot emit
- * declarations — `ttc --types` and the editor's sidecars go quiet with no
- * hint that a version chose that. When 7.1 is released, the pin below moves
- * to `7` and these tests fail until every copy follows. */
+ * What nothing may say is a range such as `typescript@7`: it resolves to
+ * whatever was published last, not to the version verified here, and an
+ * install that already holds 7.0 satisfies it although ttc needs 7.1.2
+ * (TASK-809). When the pin below moves, these tests fail until every copy
+ * follows. */
 import assert from 'node:assert/strict'
 import { readFile, readdir } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -92,7 +92,7 @@ test('every published install command names the pinned version', async () => {
         PIN,
         `${document} tells the reader to install typescript@${spec}, ` +
           `but this repository is tested against ${PIN} ` +
-          `(and a \`7\` range would resolve to 7.0, which cannot emit declarations)`,
+          `(a range would resolve to a release it was not tested against)`,
       )
     }
   }

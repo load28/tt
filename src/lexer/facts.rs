@@ -274,6 +274,9 @@ pub(super) enum Start {
     /// One expression: a template interpolation or a JSX expression
     /// container.
     Expression,
+    /// One type: a template literal type's interpolation (TypeScript's
+    /// `parseTemplateTypeSpan`).
+    Type,
 }
 
 /// The result of offering a token to the frame on top of the stack.
@@ -353,8 +356,8 @@ pub(super) struct Machine<'s> {
     skip_next: bool,
     last_end: usize,
     statements: Option<Vec<Span>>,
-    /// The frames [`Machine::operand_expected`] puts back after offering a
-    /// byte, kept between queries so a query does not allocate.
+    /// The frames [`Machine::received`] puts back after offering a token,
+    /// kept between queries so a query does not allocate.
     probe: Vec<Frame>,
     lookaheads: Lookaheads,
 }
@@ -425,6 +428,7 @@ impl<'s> Machine<'s> {
         match start {
             Start::Statements => stack.push(Frame::top_level()),
             Start::Expression => stack.push(Frame::Expr(Expr::new(ExprCfg::default()))),
+            Start::Type => stack.push(Frame::Type(Type::new())),
         }
         Machine {
             src,
@@ -453,35 +457,6 @@ impl<'s> Machine<'s> {
     /// before the byte (§12.10.1) — and an operand is expected when an
     /// expression waiting for one receives it.
     pub(super) fn operand_expected(&mut self, at: usize, line_break: bool) -> bool {
-        let facts = std::mem::take(&mut self.facts);
-        let skip_next = std::mem::take(&mut self.skip_next);
-        let last_end = self.last_end;
-        let statements = self.statements.take();
-        let mut popped = std::mem::take(&mut self.probe);
-        popped.clear();
-        let mut floor = self.stack.len();
-        let expected = self.offer_operand_byte(at, line_break, &mut floor, &mut popped);
-        self.stack.truncate(floor);
-        self.stack.extend(popped.drain(..).rev());
-        self.probe = popped;
-        self.facts = facts;
-        self.skip_next = skip_next;
-        self.last_end = last_end;
-        self.statements = statements;
-        expected
-    }
-
-    /// Offers the byte to the stack as [`Machine::operand_expected`] asks.
-    /// The frames the offer pops from below `floor` are kept in `popped`,
-    /// top first, so the caller puts the stack back by touching only the
-    /// frames the offer reached rather than copying the whole stack.
-    fn offer_operand_byte(
-        &mut self,
-        at: usize,
-        line_break: bool,
-        floor: &mut usize,
-        popped: &mut Vec<Frame>,
-    ) -> bool {
         let tok = Tok {
             kind: Tk::Punct(self.src.as_bytes()[at]),
             text: "",
@@ -491,6 +466,65 @@ impl<'s> Machine<'s> {
             },
             line_break,
         };
+        self.received(
+            &tok,
+            |frame| matches!(frame, Frame::Expr(expr) if expr.operand_expected()),
+        )
+    }
+
+    /// Where the interpolations of the template at byte `at` start in the
+    /// grammar: a type when a type waiting for its operand receives the
+    /// template, as in TypeScript's `parseTemplateType`, an expression
+    /// otherwise.
+    pub(super) fn interpolation_start(&mut self, at: usize, line_break: bool) -> Start {
+        let tok = Tok {
+            kind: Tk::Template,
+            text: "",
+            span: Span {
+                start: at,
+                end: at + 1,
+            },
+            line_break,
+        };
+        if self.received(&tok, |frame| matches!(frame, Frame::Type(ty) if !ty.atom)) {
+            Start::Type
+        } else {
+            Start::Expression
+        }
+    }
+
+    /// Whether a frame `receives` accepts would be the one to take `tok`,
+    /// leaving the machine as it was.
+    fn received(&mut self, tok: &Tok<'_>, receives: impl Fn(&Frame) -> bool) -> bool {
+        let facts = std::mem::take(&mut self.facts);
+        let skip_next = std::mem::take(&mut self.skip_next);
+        let last_end = self.last_end;
+        let statements = self.statements.take();
+        let mut popped = std::mem::take(&mut self.probe);
+        popped.clear();
+        let mut floor = self.stack.len();
+        let received = self.offer(tok, receives, &mut floor, &mut popped);
+        self.stack.truncate(floor);
+        self.stack.extend(popped.drain(..).rev());
+        self.probe = popped;
+        self.facts = facts;
+        self.skip_next = skip_next;
+        self.last_end = last_end;
+        self.statements = statements;
+        received
+    }
+
+    /// Offers `tok` to the stack as [`Machine::received`] asks.
+    /// The frames the offer pops from below `floor` are kept in `popped`,
+    /// top first, so the caller puts the stack back by touching only the
+    /// frames the offer reached rather than copying the whole stack.
+    fn offer(
+        &mut self,
+        tok: &Tok<'_>,
+        receives: impl Fn(&Frame) -> bool,
+        floor: &mut usize,
+        popped: &mut Vec<Frame>,
+    ) -> bool {
         for _ in 0..4096 {
             crate::work::tick("operand probe frames");
             let frame = match self.stack.pop() {
@@ -503,12 +537,10 @@ impl<'s> Machine<'s> {
                 }
                 None => Frame::top_level(),
             };
-            if let Frame::Expr(expr) = frame
-                && expr.operand_expected()
-            {
+            if receives(&frame) {
                 return true;
             }
-            if let Out::Consumed = self.step(frame, &tok) {
+            if let Out::Consumed = self.step(frame, tok) {
                 return false;
             }
         }

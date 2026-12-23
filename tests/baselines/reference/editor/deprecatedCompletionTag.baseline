@@ -1,7 +1,7 @@
 === completions /*deprecated*/ main.tt:5:19 ===
   |     Ok(v) => oldAd + api.,
   |                   ^ /*deprecated*/
-completion: 1047 item(s), member false, probe no
+completion: 1062 item(s), member false, probe no
   R (Variable, 11)
   api (Variable, 11)
   arguments (Variable, 11)
@@ -9,13 +9,13 @@ completion: 1047 item(s), member false, probe no
   run (Function, 11)
   v (Variable, 11)
   oldAdd (Function, 16) [deprecated] from "./util" source "./util"
-  ... 1040 global or keyword item(s) (sortText 15, no source)
+  ... 1055 global or keyword item(s) (sortText 15, no source)
   resolve oldAdd from "./util": 1 edit(s)
     1:13-1:13 "" -> ", oldAdd"
 ttCompletions: pattern false, member null
   keywords: match (15), flow (15), result (15)
 patternCompletions: null
-editor completion: 1050 item(s)
+editor completion: 1065 item(s)
   R (Variable, 211)
   api (Variable, 211)
   arguments (Variable, 211)
@@ -23,7 +23,7 @@ editor completion: 1050 item(s)
   run (Function, 211)
   v (Variable, 211)
   oldAdd (Function, 216) [deprecated]
-  ... 1043 global or keyword item(s) (sortText 215, no source)
+  ... 1058 global or keyword item(s) (sortText 215, no source)
 
 === completions /*member*/ main.tt:5:26 ===
   |     Ok(v) => oldAd + api.,

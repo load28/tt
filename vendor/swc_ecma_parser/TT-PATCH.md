@@ -136,6 +136,19 @@ the prefix expression covers its operator. `tests/swc_editor_recovery.rs`
 and `fuzz/regressions/compile_any_bytes/3b85010032ac492f.tt` in the parent
 repository cover it.
 
+Local changes from TASK-809, two forms TypeScript 7.1's parser (`715a8bf8`,
+`tsc/internal/parser`) reads that its earlier versions did not:
+
+- `src/parser/typescript.rs`, `parse_ts_ambient_external_module_decl`: a
+  `with` after a quoted module name opens a type literal of import attributes
+  (`declare module "*.css" with { type: "css" } {}`,
+  `parseAmbientExternalModuleDeclaration`). It is `TsModuleDecl::attributes`,
+  a field the vendored `swc_ecma_ast` adds.
+- `src/parser/typescript.rs`, `parse_ts_type_operator_or_higher`: `keyof`,
+  `unique`, `readonly`, or `infer` before a `.` is the first name of a
+  qualified type name (`keyof.Option`), not a type operator
+  (`parseTypeOperatorOrHigher`).
+
 `tests/jsx_entities.rs`, `tests/swc_arrow_asi.rs`,
 `tests/swc_import_type_arguments.rs`, `tests/swc_for_using_and_if_function.rs`,
 and `tests/swc_typescript_grammar_gaps.rs` in the parent repository test the

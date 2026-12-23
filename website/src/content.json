@@ -175,7 +175,7 @@
             "en": "Install the compiler and supported TypeScript version, declare the content mapper at the top level of tsconfig.json, and run TypeScript with external-code permission.",
             "ko": "컴파일러와 지원하는 TypeScript 버전을 설치한 뒤 소스 트리를 컴파일하거나 검사합니다."
           },
-          "code": "bun add -d @openload28/tt-lang@next typescript@7.1.0-dev.20260826.1\n\n// tsconfig.json\n{\n  \"contentMappers\": [\n    { \"package\": \"@openload28/tt-lang\", \"extensions\": [\".tt\", \".ttx\"] }\n  ]\n}\n\nbunx tsc -p tsconfig.json --runExternalCode"
+          "code": "bun add -d @openload28/tt-lang@next typescript@7.1.2\n\n// tsconfig.json\n{\n  \"contentMappers\": [\n    { \"package\": \"@openload28/tt-lang\", \"extensions\": [\".tt\", \".ttx\"] }\n  ]\n}\n\nbunx tsc -p tsconfig.json --runExternalCode"
         },
         {
           "title": {
@@ -186,7 +186,7 @@
             "en": "Install the bundler plugin and add tt() first in the plugins array. Use the adapter for your bundler.",
             "ko": "번들러 플러그인을 설치하고 plugins 배열 맨 앞에 tt()을 추가합니다. 사용하는 번들러에 맞는 어댑터를 선택합니다."
           },
-          "code": "bun add -d @openload28/tt-lang@next @openload28/unplugin-tt@next typescript@7.1.0-dev.20260826.1\n\nimport tt from \"@openload28/unplugin-tt/vite\";\nexport default { plugins: [tt()] };"
+          "code": "bun add -d @openload28/tt-lang@next @openload28/unplugin-tt@next typescript@7.1.2\n\nimport tt from \"@openload28/unplugin-tt/vite\";\nexport default { plugins: [tt()] };"
         }
       ]
     },

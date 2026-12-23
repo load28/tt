@@ -502,7 +502,7 @@ fn recovered_syntax_reports_its_tt_diagnostic_instead_of_a_rejected_mapping() {
         let (ok, text) = check(&tsc, &project);
         assert!(!ok);
         assert!(
-            !text.contains("TS100029"),
+            !text.contains("TS18073"),
             "TypeScript rejected the mapping:\n{text}"
         );
         assert!(

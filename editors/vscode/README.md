@@ -9,7 +9,7 @@ checks use the TypeScript installation resolved from that project.
 Install the compiler and the repository-pinned TypeScript in your project:
 
 ```sh
-npm i -D @openload28/tt-lang typescript@7.1.0-dev.20260826.1
+npm i -D @openload28/tt-lang typescript@7.1.2
 ```
 
 Install the matching tt language VSIX from the release. For `.ts` and `.tsx`

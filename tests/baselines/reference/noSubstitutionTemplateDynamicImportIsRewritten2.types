@@ -2,5 +2,5 @@
 const m = import(`../view.ttx`, { with: { type: 'module' } });
 >m : const m: Promise<any>
 >with : (property) ImportCallOptions.with?: ImportAttributes | undefined
->type : (property) type: string
+>type : (property) type: "module"
 

@@ -29,7 +29,7 @@ npm ci             # TypeScript 7 포함 — package.json이 버전을 고정한
 
 ```sh
 pnpm add -D file:/path/to/tt/npm/tt-lang   # 재빌드 후에는 --force로 재설치
-pnpm add -D typescript@7.1.0-dev.20260826.1
+pnpm add -D typescript@7.1.2
 pnpm ttc --check-types src
 ```
 
@@ -640,8 +640,9 @@ signature as the failure prints it, a tab, `by-design` with the document
 under `docs/` that states it or `defect` with the TASK that records the
 repro, a tab, and the reason); the test fails on an unlisted difference, on
 a listed signature that changed, and on a listed case that now agrees. The
-first 40 cases compared are also run through `tsc -p` itself, whose printed
-diagnostics must be the oracle's.
+first 40 cases compared are also run through `tsc -p --singleThreaded`
+itself, which checks the files in program order with one checker as the
+oracle does; its printed diagnostics must be the oracle's.
 
 ```sh
 cargo test --test corpus typescript_cases_type_check                     # 80 cases, fixed seed (PR CI)
@@ -661,8 +662,10 @@ tokens, at the markers or ranges they name. Renamed as above, the test
 becomes an editor case asked through `ttc --server` and, as its twin,
 through `tsgo --lsp`, compared by `parity_view`. A differing question is
 listed in `tests/fourslash-differences.txt` in the format of the matrix's
-list (a by-design line cites a document under `docs/`); the test fails on
-an unlisted difference and on a listed one that now agrees.
+list (a by-design line cites a document under `docs/`), or as `varies` with
+the TASK that reproduces it when plain TypeScript's own answer changes from
+run to run; the test fails on an unlisted difference and on a listed one
+that now agrees, unless it varies.
 
 ```sh
 cargo test --test editor_cases typescript_fourslash                      # 60 tests, fixed seed (PR CI)

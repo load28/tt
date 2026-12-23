@@ -28,10 +28,10 @@ const API_IN_PACKAGE: &str = "dist/api/sync/api.js";
 /// How to install what is missing — the one sentence every error here ends
 /// with, so the fix never depends on which half reported it.
 /// The TypeScript the repository's `package.json` pins: the version the
-/// install advice names, since no stable 7.1 is published yet.
+/// install advice names.
 macro_rules! pinned_typescript {
     () => {
-        "7.1.0-dev.20260826.1"
+        "7.1.2"
     };
 }
 pub(crate) use pinned_typescript;
@@ -39,8 +39,7 @@ pub(crate) use pinned_typescript;
 const INSTALL: &str = concat!(
     "install TypeScript in this project (`npm i -D typescript@",
     pinned_typescript!(),
-    "` — the 7.1 line, whose project and declaration-emit APIs ttc drives; \
-     a plain `7` resolves to 7.0)"
+    "`)"
 );
 
 /// One npm distribution of TypeScript 7.
@@ -80,7 +79,9 @@ pub(crate) struct Client {
     pub api: PathBuf,
 }
 
-const MINIMUM: (u64, u64) = (7, 1);
+/// The first stable release of the 7.1 line. Its prereleases carry earlier,
+/// incompatible forms of the API the host drives.
+const MINIMUM: &str = "7.1.2";
 
 /// Resolves the API client for a project at `from`.
 pub(crate) fn client(from: &Path) -> Result<Client, String> {
@@ -89,11 +90,10 @@ pub(crate) fn client(from: &Path) -> Result<Client, String> {
             let package = node_modules.join(distribution.client);
             let api = package.join(API_IN_PACKAGE);
             if let Some(version) = package_version(&package)
-                && major_minor(&version).is_some_and(|found| found < MINIMUM)
+                && precedence(&version).is_some_and(|found| Some(found) < precedence(MINIMUM))
             {
                 return Err(format!(
-                    "TypeScript {version} is installed, but ttc needs the {}.{} line — {INSTALL}",
-                    MINIMUM.0, MINIMUM.1
+                    "TypeScript {version} is installed, but ttc needs {MINIMUM} or later — {INSTALL}"
                 ));
             }
             if api.exists() {
@@ -110,9 +110,19 @@ fn package_version(package: &Path) -> Option<String> {
     manifest["version"].as_str().map(str::to_owned)
 }
 
-fn major_minor(version: &str) -> Option<(u64, u64)> {
-    let mut parts = version.split(['.', '-', '+']);
-    Some((parts.next()?.parse().ok()?, parts.next()?.parse().ok()?))
+/// A version's order against a release (Semantic Versioning 2.0.0 §11): its
+/// numbers, then a prerelease before the release it leads to.
+fn precedence(version: &str) -> Option<([u64; 3], bool)> {
+    let version = version.split('+').next()?;
+    let (core, released) = match version.split_once('-') {
+        Some((core, _)) => (core, false),
+        None => (version, true),
+    };
+    let mut numbers = core.split('.').map(|part| part.parse().ok());
+    Some((
+        [numbers.next()??, numbers.next()??, numbers.next()??],
+        released,
+    ))
 }
 
 /// Resolves the executable that serves the language service for a project
@@ -335,8 +345,13 @@ mod tests {
         for (version, accepted) in [
             ("7.0.2", false),
             ("7.0.0-dev.20260707.2", false),
-            ("7.1.0-dev.20260826.1", true),
-            ("7.1.0", true),
+            ("7.1.0-dev.20260826.1", false),
+            ("7.1.0-beta", false),
+            ("7.1.1-rc", false),
+            ("7.1.2-dev.20261217.1", false),
+            ("7.1.2", true),
+            ("7.1.10", true),
+            ("7.2.0-dev.20261217.1", true),
             ("8.0.0", true),
         ] {
             let dir = scratch(&format!("version-{version}"));

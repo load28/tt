@@ -1,5 +1,7 @@
 # TASK-256: TypeScript는 프로젝트가 설치한 npm 패키지 하나로
 
+> Update (TASK-809): the published instructions keep an exact version, `typescript@7.1.2`, instead of moving to `7`; ttc requires 7.1.2 or later.
+
 - **상태**: 완료
 - **시작일**: 2026-08-27
 - **완료일**: 2026-08-27

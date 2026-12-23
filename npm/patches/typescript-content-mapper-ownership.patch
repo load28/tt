@@ -1,6 +1,8 @@
+diff --git a/packages/vscode-typescript/src/client.ts b/packages/vscode-typescript/src/client.ts
+index 64d561dbc..7220c2f74 100644
 --- a/packages/vscode-typescript/src/client.ts
 +++ b/packages/vscode-typescript/src/client.ts
-@@ -3,6 +3,8 @@
+@@ -3,6 +3,8 @@ import * as vscode from "vscode";
  import { CancellationToken } from "vscode-languageclient";
  import {
      ClientCapabilities,
@@ -9,22 +11,27 @@
      CloseAction,
      CloseHandlerResult,
      ErrorAction,
-@@ -24,6 +26,7 @@
+@@ -25,7 +27,11 @@ import {
      configurationMiddleware,
      sendNotificationMiddleware,
  } from "./configurationMiddleware";
-+import { ContentMapperOwnership, type ContentMapperFeatureClaim } from "./contentMapperOwnership";
- import type { SerializedContentMapperContribution } from "./contentMapperContributions";
+-import type { SerializedContentMapperContribution } from "./contentMapperContributions";
++import type {
++    ContentMapperContribution,
++    SerializedContentMapperContribution,
++} from "./contentMapperContributions";
++import { ContentMapperOwnership } from "./contentMapperOwnership";
  import { registerMultiDocumentHighlightFeature } from "./languageFeatures/documentHighlight";
  import { registerHoverFeature } from "./languageFeatures/hover";
-@@ -60,6 +63,25 @@
+ import { registerOnAutoInsertFeature } from "./languageFeatures/onAutoInsert";
+@@ -62,6 +68,25 @@ function extractPatternFilters(registerOptions: ContentMapperRegisterOptions | u
  }
-
+ 
  export class Client implements vscode.Disposable {
 +    private readonly featureOwnership = new ContentMapperOwnership();
 +    private readonly mapperFeatureRegistrations = new Map<string, Registration>();
 +
-+    setExternalLanguageFeatures(contributions: readonly ContentMapperFeatureClaim[]): void {
++    setExternalLanguageFeatures(contributions: readonly ContentMapperContribution[]): void {
 +        if (!this.featureOwnership.setContributions(contributions)) return;
 +        for (const registration of this.mapperFeatureRegistrations.values()) {
 +            if (["textDocument/didOpen", "textDocument/didChange", "textDocument/didClose"].includes(registration.method)) continue;
@@ -41,10 +48,10 @@
 +    }
 +
      private outputChannel: vscode.LogOutputChannel;
-     private initializedEventEmitter: vscode.EventEmitter<void>;
      private telemetryReporter: tr.TelemetryReporter;
-@@ -131,12 +153,20 @@
-                 sendRequest: workspaceSymbolSendRequestMiddleware,
+ 
+@@ -133,12 +158,20 @@ export class Client implements vscode.Disposable {
+                 sendRequest: (type, params, token, next) => this.lspMiddleware.sendRequest(type, params, token, next),
                  provideHover: () => undefined,
                  handleRegisterCapability: async (params, next) => {
 -                    await next(params, CancellationToken.None);
@@ -65,7 +72,7 @@
                      await next(params, CancellationToken.None);
                      if (this.trackContentMapperUnregistrations(params.unregisterations)) {
                          this.registerSelectorScopedFeatures();
-@@ -148,6 +178,9 @@
+@@ -150,6 +183,9 @@ export class Client implements vscode.Disposable {
                  onChange: true,
                  onSave: true,
                  onTabs: true,
@@ -75,8 +82,8 @@
                  match(documentSelector, resource) {
                      // This function is called when diagnostics are requested but
                      // only the URI itself is known (e.g. open but not yet focused tabs),
-@@ -355,11 +388,12 @@
-
+@@ -362,11 +398,12 @@ export class Client implements vscode.Disposable {
+ 
      // selectorScopedDocumentSelector is the static jsTs selector plus every active content-mapper filter,
      // deduplicated. The custom providers are registered against it so they also cover content-mapped files.
 -    private selectorScopedDocumentSelector(): vscode.DocumentSelector {
@@ -89,7 +96,7 @@
                  const key = typeof filter.pattern === "string" ? filter.pattern : JSON.stringify(filter.pattern);
                  if (!seen.has(key)) {
                      seen.add(key);
-@@ -379,10 +413,9 @@
+@@ -386,11 +423,10 @@ export class Client implements vscode.Disposable {
          if (!this.client || this.isStopping || this.isDisposed) {
              return;
          }
@@ -97,12 +104,14 @@
          this.selectorScopedFeatures.push(
 -            registerMultiDocumentHighlightFeature(selector, this.client),
 -            registerHoverFeature(selector, this.client),
+-            registerOnAutoInsertFeature(selector, this.client),
 +            registerMultiDocumentHighlightFeature(this.selectorScopedDocumentSelector("textDocument/documentHighlight"), this.client),
 +            registerHoverFeature(this.selectorScopedDocumentSelector("textDocument/hover"), this.client),
++            registerOnAutoInsertFeature(this.selectorScopedDocumentSelector("textDocument/_vs_onAutoInsert"), this.client),
          );
      }
-
-@@ -396,6 +429,7 @@
+ 
+@@ -404,6 +440,7 @@ export class Client implements vscode.Disposable {
              disposable.dispose();
          }
          this.contentMapperFiltersById.clear();
@@ -110,7 +119,7 @@
          const disposables = this.disposables.splice(0);
          await Promise.all(disposables.map(d => d.dispose()));
          await this.client?.stop();
-@@ -412,6 +446,7 @@
+@@ -420,6 +457,7 @@ export class Client implements vscode.Disposable {
              disposable.dispose();
          }
          this.contentMapperFiltersById.clear();
@@ -118,78 +127,74 @@
          const disposables = this.disposables.splice(0);
          await Promise.all(disposables.map(d => d.dispose()));
          await this.client?.dispose();
---- a/packages/vscode-typescript/src/session.ts
-+++ b/packages/vscode-typescript/src/session.ts
-@@ -139,6 +139,9 @@
-     private async syncContentMapperContributionsNow(): Promise<void> {
-         try {
-             if (!this.currentSession?.client.isInitialized) return;
-+            this.currentSession.client.setExternalLanguageFeatures(
-+                [...this.contentMapperRegistrations.values()].flat(),
-+            );
-             const openDocuments = vscode.workspace.textDocuments
-                 .filter(document => documentMatchesContentMapperContributions(document, this.contentMapperRegistrations))
-                 .map(document => document.uri);
---- a/packages/vscode-typescript/src/extension.ts
-+++ b/packages/vscode-typescript/src/extension.ts
-@@ -25,6 +25,7 @@
- import assert from "node:assert";
-
- export interface ExtensionAPI {
-+    readonly contentMapperFeatureOwnership: 2;
-     onLanguageServerInitialized: vscode.Event<void>;
-     initializeAPIConnection(pipe?: string): Promise<string>;
-     registerContentMappers(contributorId: string, contributions: readonly ContentMapperContribution[]): vscode.Disposable;
-@@ -78,6 +79,7 @@
-     }
-
-     const api: ExtensionAPI = {
-+        contentMapperFeatureOwnership: 2,
-         onLanguageServerInitialized: onLanguageServerInitialized,
-         async initializeAPIConnection(pipe?: string): Promise<string> {
-             return sessionManager.initializeAPIConnection(pipe);
+diff --git a/packages/vscode-typescript/src/contentMapperContributions.ts b/packages/vscode-typescript/src/contentMapperContributions.ts
+index 8cdf12ea9..d1867819a 100644
 --- a/packages/vscode-typescript/src/contentMapperContributions.ts
 +++ b/packages/vscode-typescript/src/contentMapperContributions.ts
-@@ -10,6 +10,8 @@
- }
-
- export interface ContentMapperContribution {
+@@ -1,5 +1,14 @@
+-import type { ContentMapperContribution } from "@typescript/typescript/vscode";
+-export type { ContentMapperContribution, ContentMapperManifest } from "@typescript/typescript/vscode";
++import type { ContentMapperContribution as NativeContentMapperContribution } from "@typescript/typescript/vscode";
++export type { ContentMapperManifest } from "@typescript/typescript/vscode";
++
++export interface ContentMapperContribution extends NativeContentMapperContribution {
 +    /** LSP methods fully implemented by the companion; other features stay native. */
-+    readonly languageFeatures?: readonly string[];
-     readonly extensions: readonly string[];
-     readonly inferredProjectContribution?: {
-         readonly options?: Readonly<Record<string, unknown>>;
-@@ -62,6 +64,11 @@
++    readonly languageFeatures?: readonly string[] | undefined;
++}
++
++export function contributedExtensions(contribution: ContentMapperContribution): readonly string[] {
++    return contribution.extensions ?? contribution.inferredProjectContribution?.manifest.extensions ?? [];
++}
+ 
+ export interface SerializedContentMapperContribution {
+     readonly contributorId: string;
+@@ -54,6 +63,15 @@ export function validateContentMapperRegistration(contributorId: string, contrib
          throw new TypeError("Content mapper contributor ID must not be empty.");
      }
      for (const contribution of contributions) {
-+        if (contribution.languageFeatures !== undefined && (!Array.isArray(contribution.languageFeatures) ||
-+            contribution.languageFeatures.some(method => typeof method !== "string" || !method.startsWith("textDocument/") ||
-+                ["textDocument/didOpen", "textDocument/didChange", "textDocument/didClose"].includes(method)))) {
++        if (
++            contribution.languageFeatures !== undefined && (!Array.isArray(contribution.languageFeatures) ||
++                contribution.languageFeatures.some(method =>
++                    typeof method !== "string" || !method.startsWith("textDocument/") ||
++                    ["textDocument/didOpen", "textDocument/didChange", "textDocument/didClose"].includes(method)
++                ))
++        ) {
 +            throw new TypeError("Content mapper languageFeatures must list UI request methods; synchronization remains native.");
 +        }
-         if (contribution.extensions.length === 0 || contribution.extensions.some(extension => !extension.startsWith(".") || extension.length === 1)) {
-             throw new TypeError("Content mapper contributions require non-empty extensions beginning with '.'.");
-         }
+         const extensions = contribution.extensions ?? contribution.inferredProjectContribution?.manifest.extensions;
+         if (!extensions || extensions.length === 0 || extensions.some(extension => !isExtension(extension))) {
+             throw new TypeError("Content mapper contributions require non-empty extensions beginning with '.' and containing no path separators.");
+@@ -91,7 +109,7 @@ export function documentMatchesContentMapperContributions(
+     const documentPath = document.uri.path.toLowerCase();
+     for (const contributions of registrations.values()) {
+         for (const contribution of contributions) {
+-            const extensions = contribution.extensions ?? contribution.inferredProjectContribution?.manifest.extensions ?? [];
++            const extensions = contributedExtensions(contribution);
+             if (extensions.some(extension => documentPath.endsWith(extension.toLowerCase()))) {
+                 return true;
+             }
+diff --git a/packages/vscode-typescript/src/contentMapperOwnership.ts b/packages/vscode-typescript/src/contentMapperOwnership.ts
+new file mode 100644
+index 000000000..c365c369a
 --- /dev/null
 +++ b/packages/vscode-typescript/src/contentMapperOwnership.ts
 @@ -0,0 +1,41 @@
++import {
++    type ContentMapperContribution,
++    contributedExtensions,
++} from "./contentMapperContributions";
++
 +/** A companion claims complete language features per extension. Document
 + * synchronization is never transferred; unclaimed features remain native. */
-+export interface ContentMapperFeatureClaim {
-+    readonly extensions: readonly string[];
-+    readonly languageFeatures?: readonly string[];
-+}
-+
 +export class ContentMapperOwnership {
 +    private claims = new Map<string, Set<string>>();
 +
-+    setContributions(contributions: readonly ContentMapperFeatureClaim[]): boolean {
++    setContributions(contributions: readonly ContentMapperContribution[]): boolean {
 +        const claims = new Map<string, Set<string>>();
 +        for (const contribution of contributions) {
 +            for (const method of contribution.languageFeatures ?? []) {
 +                const patterns = claims.get(method) ?? new Set<string>();
-+                for (const extension of contribution.extensions) patterns.add(`**/*${extension}`);
++                for (const extension of contributedExtensions(contribution)) patterns.add(`**/*${extension}`);
 +                claims.set(method, patterns);
 +            }
 +        }
@@ -215,9 +220,40 @@
 +        return documentSelector.length ? { ...registration, registerOptions: { ...options, documentSelector } } : undefined;
 +    }
 +}
+diff --git a/packages/vscode-typescript/src/extension.ts b/packages/vscode-typescript/src/extension.ts
+index f59d9f28b..ae9c161ba 100644
+--- a/packages/vscode-typescript/src/extension.ts
++++ b/packages/vscode-typescript/src/extension.ts
+@@ -63,7 +63,8 @@ export async function activate(context: vscode.ExtensionContext): Promise<Extens
+         });
+     }
+ 
+-    const api: ExtensionAPI = {
++    const api: ExtensionAPI & { readonly contentMapperFeatureOwnership: 2; } = {
++        contentMapperFeatureOwnership: 2,
+         onLanguageServerInitialized: sessionManager.onLanguageServerInitialized,
+         registerContentMappers(contributorId, contributions): vscode.Disposable {
+             return sessionManager.registerContentMappers(contributorId, contributions);
+diff --git a/packages/vscode-typescript/src/session.ts b/packages/vscode-typescript/src/session.ts
+index 8d03fa5e9..fb52f8458 100644
+--- a/packages/vscode-typescript/src/session.ts
++++ b/packages/vscode-typescript/src/session.ts
+@@ -236,6 +236,9 @@ export class SessionManager implements vscode.Disposable {
+     private async syncContentMapperContributionsNow(): Promise<void> {
+         try {
+             if (!this.currentSession?.client.isInitialized) return;
++            this.currentSession.client.setExternalLanguageFeatures(
++                [...this.contentMapperRegistrations.values()].flat(),
++            );
+             const openDocuments = vscode.workspace.textDocuments
+                 .filter(document => documentMatchesContentMapperContributions(document, this.contentMapperRegistrations))
+                 .map(document => document.uri);
+diff --git a/packages/vscode-typescript/test/contentMapperOwnership.test.ts b/packages/vscode-typescript/test/contentMapperOwnership.test.ts
+new file mode 100644
+index 000000000..48628dffe
 --- /dev/null
 +++ b/packages/vscode-typescript/test/contentMapperOwnership.test.ts
-@@ -0,0 +1,51 @@
+@@ -0,0 +1,60 @@
 +import { strict as assert } from "node:assert";
 +import { test } from "node:test";
 +import { ContentMapperOwnership } from "../src/contentMapperOwnership";
@@ -263,15 +299,28 @@
 +    assert.deepEqual(owner.filter(registration("textDocument/completion")), registration("textDocument/completion"));
 +});
 +
++test("a claim without extensions covers the ones its mapper manifest serves", () => {
++    const owner = new ContentMapperOwnership();
++    owner.setContributions([{
++        inferredProjectContribution: { manifest: { name: "tt", exec: ["ttc"], extensions: [".tt"] } },
++        languageFeatures: ["textDocument/hover"],
++    }]);
++    assert.deepEqual(owner.filter(registration("textDocument/hover"))?.registerOptions.documentSelector, [{ pattern: "**/*.vue" }]);
++});
++
 +test("non-mapper registrations are not affected", () => {
 +    const owner = new ContentMapperOwnership();
 +    owner.setContributions([{ extensions: [".tt"], languageFeatures: overlapping }]);
 +    const original = { ...registration("textDocument/completion"), id: "ordinary-typescript" };
 +    assert.equal(owner.filter(original), original);
 +});
+diff --git a/packages/vscode-typescript/test/index.test.ts b/packages/vscode-typescript/test/index.test.ts
+index 1b42b598b..28d6a8a7a 100644
 --- a/packages/vscode-typescript/test/index.test.ts
 +++ b/packages/vscode-typescript/test/index.test.ts
-@@ -1,2 +1,3 @@
+@@ -1,4 +1,5 @@
  import "./contentMapperContributions.test";
 +import "./contentMapperOwnership.test";
+ import "./lspMiddleware.test";
  import "./tsdkPackage.test";
+ import "./webMountPoint.test";

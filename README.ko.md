@@ -66,7 +66,7 @@ code --install-extension ./tt-typescript-preview-<버전>-<플랫폼>.vsix
 ### CLI 사용
 
 ```sh
-bun add -d @openload28/tt-lang@next typescript@7.1.0-dev.20260826.1
+bun add -d @openload28/tt-lang@next typescript@7.1.2
 bunx ttc -o build src        # TypeScript 방출
 bunx ttc --check src         # tt 검사
 bunx ttc --check-types src   # tt + TypeScript 검사

@@ -1,7 +1,7 @@
 === completions /*bool*/ booleanLiteralPatternCompletions.tt:5:30 ===
   | export const a = match (b) {  };
   |                              ^ /*bool*/
-completion: 1066 item(s), member false, probe yes
+completion: 1081 item(s), member false, probe yes
   Ev (Variable, 11)
   a (Variable, 11)
   b (Variable, 11)
@@ -10,7 +10,7 @@ completion: 1066 item(s), member false, probe yes
   e (Variable, 11)
   n (Variable, 11)
   t (Variable, 11)
-  ... 1058 global or keyword item(s) (sortText 15, no source)
+  ... 1073 global or keyword item(s) (sortText 15, no source)
 ttCompletions: pattern true, member null
   A (case) "Ev.A"
   B (case) "Ev.B"
@@ -46,7 +46,7 @@ editor completion: 3 item(s)
 === completions /*mixed*/ booleanLiteralPatternCompletions.tt:7:30 ===
   | export const d = match (t) {  };
   |                              ^ /*mixed*/
-completion: 1066 item(s), member false, probe yes
+completion: 1081 item(s), member false, probe yes
   Ev (Variable, 11)
   a (Variable, 11)
   b (Variable, 11)
@@ -55,7 +55,7 @@ completion: 1066 item(s), member false, probe yes
   e (Variable, 11)
   n (Variable, 11)
   t (Variable, 11)
-  ... 1058 global or keyword item(s) (sortText 15, no source)
+  ... 1073 global or keyword item(s) (sortText 15, no source)
 ttCompletions: pattern true, member null
   A (case) "Ev.A"
   B (case) "Ev.B"
@@ -76,7 +76,7 @@ editor completion: 3 item(s)
 === completions /*numbers*/ booleanLiteralPatternCompletions.tt:8:30 ===
   | export const e = match (n) {  };
   |                              ^ /*numbers*/
-completion: 1066 item(s), member false, probe yes
+completion: 1081 item(s), member false, probe yes
   Ev (Variable, 11)
   a (Variable, 11)
   b (Variable, 11)
@@ -85,7 +85,7 @@ completion: 1066 item(s), member false, probe yes
   e (Variable, 11)
   n (Variable, 11)
   t (Variable, 11)
-  ... 1058 global or keyword item(s) (sortText 15, no source)
+  ... 1073 global or keyword item(s) (sortText 15, no source)
 ttCompletions: pattern true, member null
   A (case) "Ev.A"
   B (case) "Ev.B"

@@ -97,7 +97,7 @@ fn parse_errors(
 /// semantics that ECMA-262 lists as early errors, and TypeScript's own
 /// grammar rules, are reported later under TypeScript's codes. The kinds
 /// listed here are those whose diagnostic the pinned TypeScript
-/// (`5739027c`, `tsc/internal`) reports only from `binder/binder.go`,
+/// (`715a8bf8`, `tsc/internal`) reports only from `binder/binder.go`,
 /// `checker/checker.go`, or `checker/grammarchecks.go`, never from
 /// `parser/parser.go` or `scanner/scanner.go`. Every other kind, the ones
 /// the parser shares included, is read as a failure to parse.

@@ -103,9 +103,9 @@ function options(entries) {
 }
 
 function check(tsconfig, units) {
-  const snapshot = api.updateSnapshot({ openProjects: [tsconfig] });
+  const snapshot = api.createSnapshot({ openProjects: [tsconfig] });
   try {
-    const project = snapshot.getProject(tsconfig);
+    const project = snapshot.getConfiguredProject(tsconfig);
     if (!project) throw new Error("no project for " + tsconfig);
     const program = project.program;
     const compilerOptions = program.getCompilerOptions();
@@ -117,7 +117,7 @@ function check(tsconfig, units) {
       all.push(...program.getProgramDiagnostics());
       if (compilerOptions.listFilesOnly !== true) {
         if (all.length === configured) {
-          all.push(...program.getSemanticDiagnostics());
+          all.push(...program.getSemanticDiagnostics(program.getSourceFileNames()));
           all.push(...program.getGlobalDiagnostics());
         }
         const declarations = compilerOptions.declaration === true || compilerOptions.composite === true;
@@ -186,7 +186,7 @@ function check(tsconfig, units) {
     }
     return { diagnostics, reached: [...reached] };
   } finally {
-    api.updateSnapshot({ closeProjects: [tsconfig] });
+    snapshot.dispose();
   }
 }
 
@@ -243,13 +243,13 @@ function mapSources(contents, map) {
 }
 
 function programFiles(tsconfig) {
-  const snapshot = api.updateSnapshot({ openProjects: [tsconfig] });
+  const snapshot = api.createSnapshot({ openProjects: [tsconfig] });
   try {
-    const project = snapshot.getProject(tsconfig);
+    const project = snapshot.getConfiguredProject(tsconfig);
     if (!project) throw new Error("no project for " + tsconfig);
     return { files: [...project.program.getSourceFileNames()] };
   } finally {
-    api.updateSnapshot({ closeProjects: [tsconfig] });
+    snapshot.dispose();
   }
 }
 

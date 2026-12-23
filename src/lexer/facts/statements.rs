@@ -186,6 +186,10 @@ pub(super) enum DeclState {
     Keyword,
     /// After the name: type parameters, heritage, or the body.
     Head,
+    /// After an ambient module's quoted name: `with` or the body.
+    Specifier,
+    /// After an ambient module's `with`, at its attributes.
+    Attributes,
     /// After a function's parameters.
     Params,
     /// After a function's return type.
@@ -1091,8 +1095,19 @@ impl Machine<'_> {
                 Out::Consumed
             }
             (DeclKind::Namespace, DeclState::Keyword | DeclState::Head, Tk::Str) => {
+                decl.state = DeclState::Specifier;
+                keep(self, decl);
+                Out::Consumed
+            }
+            (DeclKind::Namespace, DeclState::Specifier, Tk::Word) if tok.text == "with" => {
+                decl.state = DeclState::Attributes;
+                keep(self, decl);
+                Out::Consumed
+            }
+            (DeclKind::Namespace, DeclState::Attributes, Tk::Punct(b'{')) => {
                 decl.state = DeclState::Head;
                 keep(self, decl);
+                self.push_frame(Frame::TypeBody(TypeBody::Start));
                 Out::Consumed
             }
             (DeclKind::Namespace, DeclState::Head, Tk::Punct(b'.')) => {
@@ -1186,7 +1201,7 @@ impl Machine<'_> {
                 });
                 Out::Consumed
             }
-            (DeclKind::Namespace, DeclState::Head, Tk::Punct(b'{')) => {
+            (DeclKind::Namespace, DeclState::Head | DeclState::Specifier, Tk::Punct(b'{')) => {
                 decl.state = DeclState::Done;
                 keep(self, decl);
                 self.open_body(Yield::Identifier);

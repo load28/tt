@@ -19,4 +19,8 @@ these five nodes, so a visitor walks a tree of any depth the parser accepts
 without the caller's stack bounding it. `src/stack.rs` in the parent
 repository tests it.
 
+Local change (TASK-809): `src/generated.rs`, every visitor visits
+`TsModuleDecl::attributes` between the name and the body, in the form the
+generator writes for an `Option<Box<TsType>>` field.
+
 Remove this vendored copy together with `vendor/swc_ecma_ast`.

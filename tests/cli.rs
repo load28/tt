@@ -1166,7 +1166,7 @@ fn types_serves_tt_modules_itself_under_the_documented_content_mapper_configurat
         &[("src/a.tt", "export const a: number = 1;\n")],
     );
     assert!(ok, "{err}");
-    assert!(!err.contains("ts100024"), "{err}");
+    assert!(!err.contains("error[ts18"), "{err}");
     let (ok, err) = types_project_output(
         "{\n  \"compilerOptions\": { \"strict\": true, \"noEmit\": true },\n  \"contentMappers\": [{ \"package\": \"@openload28/tt-lang\", \"extensions\": [\".tt\", \".ttx\"] }],\n  \"include\": [\"src\"]\n}\n",
         &[("src/a.tt", "export const a: string = 1;\n")],
@@ -1183,7 +1183,7 @@ fn types_keeps_reporting_content_mappers_it_does_not_serve() {
         &[("src/a.tt", "export const a: number = 1;\n")],
     );
     assert!(!ok, "{err}");
-    assert!(err.contains("error[ts100024]"), "{err}");
+    assert!(err.contains("error[ts18075]"), "{err}");
 }
 
 #[test]

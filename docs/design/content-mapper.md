@@ -17,8 +17,9 @@ TypeScript 7.1은 정확히 이 부류의 도구(Vue·Svelte·Astro의 템플릿
 쓰지 않는다.
 
 정본 계약은 typescript-go PR #4712이고, 7.1 iteration plan이 이 API의
-안정화를 명시한다. 와이어 사실(프레이밍, 파라미터 형태)은 고정 나이틀리
-`typescript@7.1.0-dev.20260826.1`에 대한 실측으로 확인했다(TASK-257).
+안정화를 명시한다. 와이어 사실(프레이밍, 파라미터 형태)은 나이틀리
+`typescript@7.1.0-dev.20260826.1`에 대한 실측으로 확인했고(TASK-257), 고정
+버전 `typescript@7.1.2`에서도 같다(TASK-809).
 
 ## 구성 요소
 
@@ -106,6 +107,30 @@ TypeScript 7.1은 정확히 이 부류의 도구(Vue·Svelte·Astro의 템플릿
   `ContentMapperContribution.inferredProject`(본문 예제의
   `inferredProjectContribution`은 직렬화 형태), `manifest.cwd`는
   `vscode.Uri`.
+
+## What changed in TypeScript 7.1.2 (TASK-809)
+
+- A configured mapper's package loads only from inside an open workspace
+  folder. The language server reports TS18124 for a package outside every
+  `workspaceFolders` entry of `initialize`, so ttc's own language service
+  opens the folder whose `node_modules` holds the mapper beside the project.
+- A loaded mapper claims its extensions even where external code may not
+  run. A project served as lowered modules therefore opens no workspace
+  folder, and another package's mapper stays unloaded.
+- Without permission to run external code, TypeScript reports TS18068 for an
+  installed mapper and TS18075 for one it cannot resolve. A verbatim mapping
+  that does not match its source is TS18073. The nightlies numbered these
+  TS100024, TS100031, and TS100029.
+- TS18125 reports a mapped file whose module format differs from that of its
+  declaration output. Under `node16`/`nodenext` it appears when `outDir` or
+  `declarationDir` puts the output of a CommonJS package under a
+  `"type": "module"` scope, or the reverse. A plain `.ts` file in the same
+  layout gets no error, although its output is read in the other format. The
+  source's format is the right one for its imports, so ttc keeps the `.ts`
+  virtual extension; a `package.json` with the matching `type` in the output
+  directory resolves the error.
+- `ContentMapperContribution.extensions` is optional; the manifest's
+  `extensions` stand in for it.
 
 ## 사이드카와의 관계
 

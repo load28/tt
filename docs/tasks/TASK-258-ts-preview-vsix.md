@@ -1,5 +1,7 @@
 # TASK-258: TypeScript 프리뷰 확장 VSIX를 릴리스에 동봉
 
+> Update (TASK-809): the packaged extension does not retire with the stable 7.1. The published extension serves content mappers but has no feature ownership, so the build stays; a release pin takes its version from its source commit's date, and the server is packaged under `node_modules`.
+
 > Update (TASK-372): the release builder now applies a reviewed content-mapper feature ownership patch before building and testing the pinned upstream extension. The former unmodified-source assumption no longer applies; TASK-259 still governs extension identity.
 
 - **상태**: 완료

@@ -12,7 +12,13 @@ statement's initializer can hold a `using` or `await using` declaration
 variant (`vendor/swc_ecma_parser/TT-PATCH.md`), and the vendored
 `swc_ecma_visit` visits it (`vendor/swc_ecma_visit/TT-PATCH.md`).
 
+Local change (TASK-809): `src/typescript.rs`, `TsModuleDecl` has an
+`attributes: Option<Box<TsType>>` field, the type literal of TypeScript 7.1's
+`declare module "*.css" with { type: "css" } {}`. Upstream's node has no place
+for it.
+
 The vendored `swc_ecma_parser` and `swc_ecma_visit` depend on this copy by
 path, so one `swc_ecma_ast` is in the build. Remove this vendored copy only
 after an upstream version represents the initializer and passes
-`tests/swc_for_using_and_if_function.rs` in the parent repository.
+`tests/swc_for_using_and_if_function.rs` and
+`tests/swc_typescript_grammar_gaps.rs` in the parent repository.

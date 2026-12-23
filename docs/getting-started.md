@@ -58,7 +58,7 @@ New projects use Bun. Existing projects keep the package manager from their
 Install the compiler and the TypeScript it drives:
 
 ```sh
-bun add -d @openload28/tt-lang@next typescript@7.1.0-dev.20260826.1
+bun add -d @openload28/tt-lang@next typescript@7.1.2
 ```
 
 Declare the content mapper as a top-level `tsconfig.json` key. It is a sibling

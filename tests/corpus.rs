@@ -516,27 +516,38 @@ fn typescript_accepts(units: &[TsUnit]) -> Vec<bool> {
                 .iter()
                 .filter(|file| valid[owner[file.as_str()]])
                 .collect();
-            let config = serde_json::json!({
-                "compilerOptions": {
-                    "noCheck": !check,
-                    "noEmit": true,
-                    "noResolve": true,
-                    "types": [],
-                    "jsx": "preserve",
-                    "skipLibCheck": true,
-                },
-                "files": checked,
-            });
-            let tsconfig = format!("tsconfig.{batch}.json");
-            std::fs::write(dir.join(&tsconfig), config.to_string()).expect("a writable tsconfig");
+            let programs: Vec<Vec<&String>> = if check {
+                checked.into_iter().map(|file| vec![file]).collect()
+            } else {
+                vec![checked]
+            };
+            let mut arguments = vec!["--build".to_string()];
+            for (index, files) in programs.iter().enumerate() {
+                let config = serde_json::json!({
+                    "compilerOptions": {
+                        "noCheck": !check,
+                        "noEmit": true,
+                        "noResolve": true,
+                        "types": [],
+                        "jsx": "preserve",
+                        "skipLibCheck": true,
+                    },
+                    "files": files,
+                });
+                let tsconfig = format!("tsconfig.{batch}.{check}.{index}.json");
+                std::fs::write(dir.join(&tsconfig), config.to_string())
+                    .expect("a writable tsconfig");
+                arguments.push(tsconfig);
+            }
             let output = common::tsc()
-                .args(["-p", &tsconfig, "--pretty", "false"])
+                .args(&arguments)
+                .args(["--pretty", "false"])
                 .current_dir(&dir)
                 .output()
                 .expect("the pinned tsc runs");
             assert!(
                 matches!(output.status.code(), Some(0..=2)),
-                "the pinned tsc failed on {tsconfig}: {}\n{}",
+                "the pinned tsc failed on batch {batch} (check {check}): {}\n{}",
                 output.status,
                 String::from_utf8_lossy(&output.stderr)
             );
@@ -1454,7 +1465,13 @@ fn typed_parity(case: &TestCase, dir: &Path, oracle: &mut Oracle, audit: bool) -
     }
     if audit {
         let tsc = common::tsc()
-            .args(["-p", "tsconfig.json", "--pretty", "false"])
+            .args([
+                "-p",
+                "tsconfig.json",
+                "--pretty",
+                "false",
+                "--singleThreaded",
+            ])
             .current_dir(&twin)
             .output()
             .expect("the pinned tsc runs");

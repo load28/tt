@@ -45,7 +45,7 @@ function pick(n: number) {
 >o : const o: (Anonymous class) | (Anonymous class)
 >x : (property) x: number
 >a : const a: (typeof (Anonymous class))[]
->length : (property) Array<typeof (Anonymous class)>.length: number
+>length : (property) Array<T>.length: number
 console.log(JSON.stringify([pick(1), pick(2)]));
 >console : var console: Console
 >log : (method) Console.log(...data: any[]): void

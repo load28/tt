@@ -256,6 +256,8 @@ function text(): R<string> { box.s += try (box.s = "q", ok("b")); return done(bo
 >s : (property) s: string
 class Counter {
 >Counter : class Counter
+  #count = 1;
+>#count : (property) Counter.#count: number
   add(): R<number> { this.#count *= try (this.#count = 10, ok(3)); return done(this.#count); }
 >add : (method) Counter.add(): R<number>
 >R : type R<T> = {
@@ -265,8 +267,11 @@ class Counter {
 >       kind: "Err";
 >       error: string;
 >   }
+>#count : (property) Counter.#count: number
+>#count : (property) Counter.#count: number
 >ok : const ok: <number>(value: number) => R<number>
 >done : const done: <number>(value: number) => R<number>
+>#count : (property) Counter.#count: number
 report("compound", compound());
 >report : const report: (label: string, result: R<unknown>) => void
 >compound : function compound(): R<number>

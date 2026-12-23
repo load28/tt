@@ -294,7 +294,7 @@ function diskVersion(file) {
   catch { return null; }
 }
 
-function layeredFileSystem(files, aliases, dirs, configFiles, dependencies, listings, links, outputs, ownedOutputs) {
+function layeredFileSystem(serverFS, files, aliases, dirs, configFiles, dependencies, listings, links, outputs, ownedOutputs) {
   // The packages this host publishes and links into the project are its
   // own, not project inputs: they are neither dependencies nor listings.
   const published = (p) => [...links].some(([link, target]) =>
@@ -339,21 +339,24 @@ function layeredFileSystem(files, aliases, dirs, configFiles, dependencies, list
   return {
     // A `.tt` source the engine did not serve does not exist for TypeScript:
     // its text is tt, not the lowered module.
-    fileExists: (f) => (served(f) !== undefined ? true : TT_SOURCE.test(f) ? false : undefined),
-    // `undefined` falls back to the real disk; `null` would mean "absent".
+    fileExists: (f) => (served(f) !== undefined ? true : TT_SOURCE.test(f) ? false : serverFS.useOS),
+    // `useOS` falls back to the real disk; `undefined` means "absent".
     readFile: (f) => {
       const real = served(f);
       if (real === undefined && !dependencies.has(f) && !published(f)) dependencies.set(f, diskVersion(f));
       if (configFiles.has(f)) return configFiles.get(f);
       if (real !== undefined) return files.get(real);
-      return TT_SOURCE.test(f) ? null : undefined;
+      return TT_SOURCE.test(f) ? undefined : serverFS.useOS;
     },
-    directoryExists: (d) => (dirs.has(d) ? true : undefined),
+    directoryExists: (d) => (dirs.has(d) ? true : serverFS.useOS),
+    stat: serverFS.fakeStat,
+    writeFile: serverFS.useOS,
+    removeFile: serverFS.useOS,
     realpath: (p) => {
       for (const [link, target] of links) {
         if (p === link || p.startsWith(link + "/")) return target + p.slice(link.length);
       }
-      return served(p);
+      return served(p) ?? serverFS.useOS;
     },
     getAccessibleEntries: (d) => {
       const inOutput = outputRoot(d);
@@ -369,7 +372,7 @@ function layeredFileSystem(files, aliases, dirs, configFiles, dependencies, list
           }
         }
       } catch {
-        if (!dirs.has(d)) return undefined;
+        if (!dirs.has(d)) return serverFS.useOS;
       }
       if (!published(d)) listings.set(d, new Set([...real.files, ...real.directories]));
       if (!published(d) && real.files.length > 0) {
@@ -415,6 +418,7 @@ async function main() {
   let isBinaryExpression;
   let isStatement;
   let SyntaxKind;
+  let serverFS;
   try {
     ({ API, SymbolFlags, TypeFlags, NodeBuilderFlags, ObjectFlags } = await import(open.apiModule));
     ({
@@ -425,6 +429,7 @@ async function main() {
       isStatement,
       SyntaxKind,
     } = await import(path.resolve(path.dirname(open.apiModule), "../../ast/index.js")));
+    ({ serverFS } = await import(path.resolve(path.dirname(open.apiModule), "../fs.js")));
   } catch (e) {
     fail(2, "ttc host: cannot load the TypeScript API from " + open.apiModule + ": " + e.message);
   }
@@ -454,7 +459,7 @@ async function main() {
   const connect = () => new API({
     cwd: open.cwd,
     runExternalCode: mapped,
-    fs: layeredFileSystem(files, aliases, dirs, configFiles, dependencies, listings, links, outputs, ownedOutputs),
+    fs: layeredFileSystem(serverFS, files, aliases, dirs, configFiles, dependencies, listings, links, outputs, ownedOutputs),
   });
   function ownedOutputs(paths) {
     writeLine(JSON.stringify({ ownedOutputs: paths }));
@@ -469,8 +474,10 @@ async function main() {
   const openRoots = new Set();
   const snapshots = [];
   const updateSnapshot = (params) => {
-    const snapshot = api.updateSnapshot(params);
-    snapshots.push(snapshot);
+    const latest = snapshots.at(-1);
+    const request = { ...params, ensurePrograms: true };
+    const snapshot = latest ? latest.update(request) : api.createSnapshot(request);
+    if (snapshot !== latest) snapshots.push(snapshot);
     return snapshot;
   };
   try {
@@ -775,13 +782,13 @@ async function main() {
     // hand-written `.ts` files come along: one nothing imports is still the
     // user's code, and `ttc --types src` is expected to check it.
     const params = opened
-      ? { fileChanges: changes, ...(!open.tsconfig ? { openFiles: [...paths, ...(job.sources ?? [])] } : {}) }
+      ? { fileNotifications: changes, ...(!open.tsconfig ? { openFiles: [...paths, ...(job.sources ?? [])] } : {}) }
       : open.tsconfig
         ? { openProjects: [open.tsconfig] }
         : { openFiles: [...paths, ...(job.sources ?? [])] };
     let snapshot = updateSnapshot(params);
     let project = open.tsconfig
-      ? snapshot.getProject(open.tsconfig)
+      ? snapshot.getConfiguredProject(open.tsconfig)
       : paths.map((p) => snapshot.getDefaultProjectForFile(p)).find(Boolean);
     if (!project) {
       throw new Error("no project for " + (open.tsconfig ?? paths[0] ?? "<nothing>"));
@@ -807,7 +814,7 @@ async function main() {
       snapshot = updateSnapshot({ openFiles: opening, closeFiles: closing });
       for (const root of closing) openRoots.delete(root);
       for (const root of opening) openRoots.add(root);
-      project = snapshot.getProject(open.tsconfig);
+      project = snapshot.getConfiguredProject(open.tsconfig);
       if (!project) throw new Error("no project for " + open.tsconfig);
     }
     const groups = [{ project, members: projectModules, whole: true }];
@@ -1042,7 +1049,7 @@ async function main() {
           const node = (captured.flags & TypeFlags.UniqueESSymbol) && declaredType && captured.id !== declaredType.id
             ? annotation(captured) : undefined;
           if (node) {
-            out.contextualSlots.push({ index, inferred: true, annotation: project.emitter.printNode(node) });
+            out.contextualSlots.push({ index, inferred: true, annotation: api.printer.printNode(node) });
             continue;
           }
         }
@@ -1059,7 +1066,7 @@ async function main() {
           const annotations = joinOf(types).map(index => annotation(types[index]));
           if (!annotations.length || !annotations.every(Boolean)) { out.contextualSlots.push(cleared); continue; }
           if (annotations.some(writesAny) && incoming.some((assignment) => readsPending(assignment.right, symbol.id))) continue;
-          const texts = annotations.map((node) => project.emitter.printNode(node));
+          const texts = annotations.map((node) => api.printer.printNode(node));
           out.contextualSlots.push({ index, inferred: true, annotation: texts.length === 1
             ? texts[0] : texts.map(t => `(${t})`).join(" | ") });
           continue;
@@ -1073,7 +1080,7 @@ async function main() {
           const node = annotation(type);
           if (!node || (writesAny(node) && readsPending(incoming[0].right, symbol.id))) continue;
           operandsSettling = true;
-          out.contextualSlots.push({ index, inferred: true, annotation: project.emitter.printNode(node) });
+          out.contextualSlots.push({ index, inferred: true, annotation: api.printer.printNode(node) });
           continue;
         }
         let expected;
@@ -1123,14 +1130,14 @@ async function main() {
           // later round, when its inputs are typed by their settled
           // storage.
           if (annotations.some(writesAny) && incoming.some((assignment) => readsPending(assignment.right, symbol.id))) continue;
-          const texts = annotations.map((node) => project.emitter.printNode(node));
+          const texts = annotations.map((node) => api.printer.printNode(node));
           out.contextualSlots.push({ index, inferred: true, annotation: texts.length === 1
             ? texts[0] : texts.map(t => `(${t})`).join(" | ") });
           continue;
         }
         if (!expected || ambiguous) continue;
         const node = annotation(expected);
-        if (node) out.contextualSlots.push({ index, inferred: false, provisional, annotation: project.emitter.printNode(node) });
+        if (node) out.contextualSlots.push({ index, inferred: false, provisional, annotation: api.printer.printNode(node) });
       }
     };
     for (const group of groups) contextual(group);
@@ -1169,7 +1176,7 @@ async function main() {
       const options = !stopped && whole ? program.getProgramDiagnostics() : [];
       stopped ||= options.some(reportable);
       const checked = !stopped && !listFilesOnly;
-      const semanticStage = checked ? program.getSemanticDiagnostics(scope) : [];
+      const semanticStage = checked ? program.getSemanticDiagnostics(scope ?? program.getSourceFileNames()) : [];
       const lateStage = checked && whole ? program.getGlobalDiagnostics() : [];
       const ttSources = new Set((job.modules ?? []).map((module) => loweredSource(module.path)));
       const specifiers = [...(checked ? members : [])].flatMap((member) => {

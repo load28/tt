@@ -14,13 +14,10 @@ const versions = {
   // so a scaffolded project has to install one — the exact version this
   // repository tests against, which is the whole point: a user runs the
   // compiler against the TypeScript it was verified with, and an upstream
-  // nightly cannot change their build overnight. Not `7`: declaration
-  // output (`ttc --types`, the editor's `.tt.d.ts` sidecars) needs the emit
-  // API that arrived in 7.1, and `7` resolves to the 7.0 line because
-  // ranges do not match prereleases (TASK-256). When 7.1 is released this
-  // moves to `7` everywhere at once, held by
-  // npm/scripts/typescript-version.test.mjs.
-  typescript: "7.1.0-dev.20260826.1",
+  // release cannot change their build overnight. A range such as `7` would
+  // let it (TASK-256, TASK-809). npm/scripts/typescript-version.test.mjs
+  // holds every published copy to this version.
+  typescript: "7.1.2",
 }
 
 export function dependencyChannel(packageVersion) {
