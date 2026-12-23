@@ -117,7 +117,7 @@ function check(tsconfig, units) {
       all.push(...program.getProgramDiagnostics());
       if (compilerOptions.listFilesOnly !== true) {
         if (all.length === configured) {
-          all.push(...program.getSemanticDiagnostics());
+          all.push(...program.getSemanticDiagnostics(program.getSourceFileNames()));
           all.push(...program.getGlobalDiagnostics());
         }
         const declarations = compilerOptions.declaration === true || compilerOptions.composite === true;

@@ -1,8 +1,8 @@
 # TASK-809: Move to TypeScript 7.1.2
 
-- **Status**: In progress
+- **Status**: Complete
 - **Started**: 2026-12-23
-- **Completed**: —
+- **Completed**: 2026-12-23
 - **Commit**: `TASK-809: Move to TypeScript 7.1.2`
 
 ## Purpose
@@ -147,6 +147,20 @@ published instructions, and the packaged VS Code extension to it.
   and an install that already holds 7.0 satisfies it although ttc refuses 7.0.
   The instructions name 7.1.2, the version the repository tests.
 
+### Decision 11: A whole program is checked in program order
+
+- **Context**: Asked for a whole program's semantic diagnostics without
+  naming files, the API queues every file on its one diagnostics checker
+  concurrently, so the order changes from run to run. Some of TypeScript's
+  answers depend on that order (Issue 3). `ttc --check-types` and the
+  server's typed check both asked that way.
+- **Alternatives considered**: Listing the two affected cases cannot work,
+  because the answer changes between runs.
+- **Decision and rationale**: The host passes `getSourceFileNames()`, which
+  the API answers one file at a time in that order. The result is what
+  `tsc --singleThreaded` prints. The diagnostics checker is a single one
+  either way, so no parallel work is lost.
+
 ## Work log
 
 - 2026-12-23: Compared the two source commits, `5739027c` and `715a8bf8`, for
@@ -188,6 +202,41 @@ published instructions, and the packaged VS Code extension to it.
   contribution unit tests pass; and a staged extension with the published
   7.1.2 packages resolves its executable and answers the API on linux-x64.
 
+### Issue 3: The same program got different type errors from run to run
+
+- **Symptom**: The full typed-parity sweep found two cases whose answers
+  changed between runs. `compiler/largeControlFlowGraph.ts` gave TS2563
+  alone, or with three TS2430 in the library files;
+  `compiler/nestedGenericArrayAssignabilityAfterErrors.ts` gave two or four
+  TS2322.
+- **Cause**: Decision 11. The nightly's API does the same. `tsc` itself
+  answers the second case by the number of checkers: four errors with
+  `--checkers 1`, two with the default.
+- **Resolution**: Decision 11. The oracle asks in the same order, and its
+  comparison with `tsc -p` passes `--singleThreaded`.
+
+### Issue 4: Two new cases differ by TypeScript's own rules
+
+- **Symptom**: `compiler/enumAssignmentCompat6.ts` and
+  `conformance/node/allowJs/nodeModulesAllowJsImportHelpersCollisions2.ts`.
+- **Cause**: The first message names the module after its file. The second is
+  TS18125, new in 7.1.2; `tsc --runExternalCode` reports it for the same
+  layout.
+- **Resolution**: Both are listed as by-design. `content-mapper.md` records
+  TS18125 and what resolves it.
+
+### Issue 5: One fourslash answer varies on plain TypeScript
+
+- **Symptom**: `signatureHelpInFunctionCallOnFunctionDeclarationInMultipleFiles`
+  lists its two overloads in either order.
+- **Cause**: `tsc --lsp` was asked directly, without tt, about three unsaved
+  `.ts` files opened in the same order each time: 36 of 160 runs of 7.1.2
+  and 30 of 160 runs of the nightly gave the second order. tt serves its
+  modules as unsaved files.
+- **Resolution**: Listed as `varies`, a class for answers that plain
+  TypeScript does not repeat. Four listed completions now agree with
+  TypeScript, and their lines are removed.
+
 ## Regression test (fails before the fix)
 
 - **Path**: `tests/native/editor_service.rs::a_module_specifier_lists_a_tt_module_once_under_every_module_resolution`
@@ -204,14 +253,26 @@ published instructions, and the packaged VS Code extension to it.
   for the module attributes.
 - **Path**: `tests/passthrough.rs::typescript_7_1_module_attributes_namespace_types_and_source_imports`
 - **Observed failure**: `generated TypeScript failed to parse: Expected ';', got 'with'`
+- **Path**: `tests/native.rs::whole_program_diagnostics_do_not_depend_on_which_file_is_checked_first`
+- **Observed failure**: `left: ["ts2430", "ts2430", "ts2430", "ts2563"]`,
+  `right: ["ts2563"]`
 
 ## Verification
 
-- [ ] `cargo fmt --check`
-- [ ] `cargo clippy --all-targets -- -D warnings`
-- [ ] `cargo test`
+- [x] `cargo fmt --check`
+- [x] `cargo clippy --all-targets -- -D warnings`
+- [x] `cargo test`
 - [x] Baseline changes reviewed and committed with the change
 
 ## Result
 
-Pending.
+tt runs on TypeScript 7.1.2. Against that version's own cases, all measured
+on 2026-12-23:
+
+- Pass-through: 13,213 cases, and the 53 that differ are listed.
+- Typed parity: 9,931 of the 13,213 cases compared; the 10 that differ are
+  listed as by-design.
+- Editor parity: 5,884 questions in 1,846 fourslash tests; the 45 that
+  differ are listed.
+
+The packaged extension has not been built end to end (Issue 2).

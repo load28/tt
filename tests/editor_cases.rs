@@ -3006,6 +3006,7 @@ struct Listed {
     pattern: String,
     question: String,
     line: usize,
+    varies: bool,
 }
 
 fn listed_differences(file: &str, cite: &str) -> Vec<Listed> {
@@ -3034,6 +3035,12 @@ fn listed_differences(file: &str, cite: &str) -> Vec<Listed> {
                 "{file}:{}: a defect names the TASK-NNN that records it",
                 index + 1
             ),
+            "varies" if file == FOURSLASH_DIFFERENCES => assert!(
+                reason.starts_with("TASK-"),
+                "{file}:{}: an answer that varies names the TASK-NNN that reproduces it on \
+                 plain TypeScript",
+                index + 1
+            ),
             other => panic!(
                 "{file}:{}: `{other}` is neither `by-design` nor `defect`",
                 index + 1
@@ -3049,6 +3056,7 @@ fn listed_differences(file: &str, cite: &str) -> Vec<Listed> {
             pattern: pattern.to_string(),
             question: question.to_string(),
             line: index + 1,
+            varies: class == "varies",
         });
     }
     out
@@ -4782,7 +4790,7 @@ fn typescript_fourslash_tests_answer_as_their_twins() {
                      does not list it:\n{lines}  list it as \
                      `{name}<TAB>{question}<TAB>by-design|defect<TAB>...`"
                 )),
-                (None, Some(entry)) => failures.push(format!(
+                (None, Some(entry)) if !entry.varies => failures.push(format!(
                     "{FOURSLASH_DIFFERENCES}:{}: {name} {question} agrees with the TypeScript twin \
                      now; narrow or remove the line",
                     entry.line

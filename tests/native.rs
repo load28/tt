@@ -686,6 +686,31 @@ fn a_backend_contract_failure_uses_cli_ice_and_server_backend_error_contracts() 
 }
 
 #[test]
+fn whole_program_diagnostics_do_not_depend_on_which_file_is_checked_first() {
+    require_tsgo!();
+    let source = format!(
+        "const data = [];\n{}export {{}};\n",
+        "data.push(1);\n".repeat(10_000)
+    );
+    let dir = project(&[("src/main.tt", &source)]);
+    write(
+        &dir,
+        "tsconfig.json",
+        r#"{"compilerOptions":{"target":"es2015","strict":true,"noEmit":true},"include":["src"]}"#,
+    );
+    for _ in 0..8 {
+        let answer = typed_server(&dir, "src/main.tt", &source);
+        let codes: Vec<&str> = answer["result"]["diagnostics"]
+            .as_array()
+            .unwrap_or_else(|| panic!("{answer}"))
+            .iter()
+            .map(|d| d["code"].as_str().unwrap_or_default())
+            .collect();
+        assert_eq!(codes, ["ts2563"], "{answer}");
+    }
+}
+
+#[test]
 fn a_hand_written_tsx_file_imports_an_ttx_file_by_its_specifier() {
     require_tsgo!();
     let dir = project(&[

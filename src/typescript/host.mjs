@@ -1176,7 +1176,7 @@ async function main() {
       const options = !stopped && whole ? program.getProgramDiagnostics() : [];
       stopped ||= options.some(reportable);
       const checked = !stopped && !listFilesOnly;
-      const semanticStage = checked ? program.getSemanticDiagnostics(scope) : [];
+      const semanticStage = checked ? program.getSemanticDiagnostics(scope ?? program.getSourceFileNames()) : [];
       const lateStage = checked && whole ? program.getGlobalDiagnostics() : [];
       const ttSources = new Set((job.modules ?? []).map((module) => loweredSource(module.path)));
       const specifiers = [...(checked ? members : [])].flatMap((member) => {

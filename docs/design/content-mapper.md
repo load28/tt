@@ -121,6 +121,14 @@ TypeScript 7.1은 정확히 이 부류의 도구(Vue·Svelte·Astro의 템플릿
   installed mapper and TS18075 for one it cannot resolve. A verbatim mapping
   that does not match its source is TS18073. The nightlies numbered these
   TS100024, TS100031, and TS100029.
+- TS18125 reports a mapped file whose module format differs from that of its
+  declaration output. Under `node16`/`nodenext` it appears when `outDir` or
+  `declarationDir` puts the output of a CommonJS package under a
+  `"type": "module"` scope, or the reverse. A plain `.ts` file in the same
+  layout gets no error, although its output is read in the other format. The
+  source's format is the right one for its imports, so ttc keeps the `.ts`
+  virtual extension; a `package.json` with the matching `type` in the output
+  directory resolves the error.
 - `ContentMapperContribution.extensions` is optional; the manifest's
   `extensions` stand in for it.
 

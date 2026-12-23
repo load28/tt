@@ -1465,7 +1465,13 @@ fn typed_parity(case: &TestCase, dir: &Path, oracle: &mut Oracle, audit: bool) -
     }
     if audit {
         let tsc = common::tsc()
-            .args(["-p", "tsconfig.json", "--pretty", "false"])
+            .args([
+                "-p",
+                "tsconfig.json",
+                "--pretty",
+                "false",
+                "--singleThreaded",
+            ])
             .current_dir(&twin)
             .output()
             .expect("the pinned tsc runs");
