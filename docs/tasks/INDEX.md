@@ -850,7 +850,8 @@
 | TASK-807 | Regenerate the matrix diagnostic baselines left stale since TASK-514 | Complete | 2026-10-14 | 2026-10-14 | [TASK-807](./TASK-807-stale-matrix-diagnostic-baselines.md) |
 | TASK-808 | Run the test gates on pull requests only, not on the deploy path | Complete | 2026-10-14 | 2026-10-14 | [TASK-808](./TASK-808-deploy-path-ci.md) |
 | TASK-809 | Move to TypeScript 7.1.2 | Complete | 2026-12-23 | 2026-12-23 | [TASK-809](./TASK-809-typescript-7-1-2.md) |
+| TASK-810 | Build the macOS release binaries on Intel runners | Complete | 2026-12-24 | 2026-12-24 | [TASK-810](./TASK-810-intel-macos-runners.md) |
 
 ## Next task number
 
-**TASK-810**
+**TASK-811**

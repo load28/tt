@@ -57,6 +57,18 @@ test("the gates run on proposed changes and the deploy path only builds artifact
   assert.match(soak, /schedule:\n    - cron:/);
 });
 
+test("both macOS release binaries build on the standard Intel runner", () => {
+  const build = job(ci, "release-build");
+  const entries = [...build.matchAll(/- \{ key: (darwin-[a-z0-9]+), os: ([^,]+), target: ([^ ]+) \}/g)];
+  assert.deepEqual(
+    entries.map(([, key, os, target]) => [key, os, target]),
+    [
+      ["darwin-x64", "macos-26-intel", "x86_64-apple-darwin"],
+      ["darwin-arm64", "macos-26-intel", "aarch64-apple-darwin"],
+    ],
+  );
+});
+
 test("release commands mirror TypeScript's create, sync, and bump boundaries", () => {
   for (const command of [create, sync, bump]) {
     assert.match(command, /workflow_dispatch:/);
