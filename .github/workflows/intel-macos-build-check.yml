@@ -1,0 +1,67 @@
+name: Intel macOS build check
+
+on:
+  push:
+    branches: [claude/intel-macos-build-check]
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    name: check build (${{ matrix.key }} on ${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { key: darwin-x64, os: macos-26-intel, target: x86_64-apple-darwin }
+          - { key: darwin-arm64, os: macos-26-intel, target: aarch64-apple-darwin }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - run: rustup target add ${{ matrix.target }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Stamp the artifact version
+        shell: bash
+        env:
+          VERSION: 1.0.0-dev.20261224.1
+        run: |
+          node npm/scripts/release-version.mjs "$VERSION"
+      - run: cargo build --release --locked --target ${{ matrix.target }}
+      - name: Inspect the binary
+        env:
+          TTC: target/${{ matrix.target }}/release/ttc
+        run: |
+          uname -m
+          sw_vers
+          xcodebuild -version
+          xcrun --sdk macosx --show-sdk-version
+          rustc --version --verbose
+          file "$TTC"
+          lipo -archs "$TTC"
+          vtool -show-build "$TTC"
+          otool -L "$TTC"
+          codesign -dv "$TTC" 2>&1 || true
+          codesign --verify --verbose "$TTC" 2>&1 || true
+      - name: Run the binary
+        if: matrix.key == 'darwin-x64'
+        env:
+          TTC: target/${{ matrix.target }}/release/ttc
+        run: |
+          test "$("$TTC" --version)" = 1.0.0-dev.20261224.1
+          printf 'variant E { A(x: number) }\nconst v = E.A(1);\n' > /tmp/release-smoke.tt
+          "$TTC" -p /tmp/release-smoke.tt | grep -q 'kind: "A"'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: check-ttc-${{ matrix.key }}
+          path: target/${{ matrix.target }}/release/ttc
+          if-no-files-found: error
+          retention-days: 1
