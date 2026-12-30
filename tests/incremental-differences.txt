@@ -4,7 +4,8 @@
 # One line per unit: `<case>#<unit>` as a failure names it without its
 # seed, a tab, `stable` or `unstable`, a tab, `by-design` or `defect`, a tab,
 # and the reason. A defect names the TASK-NNN whose record holds its repro.
-# tests/incremental.rs skips a listed unit's differences; with
+# tests/incremental.rs skips a `stable` unit's differences and does not run
+# an `unstable` unit, whose outcome could decide nothing; with
 # TT_INCREMENTAL=all it fails on a `stable` unit none of whose samples
 # differs, and on a line that names no unit of the corpus.
 tests/cases/compiler/editorRecoveryLexicalGuards.ttx#conflict.tt	unstable	defect	TASK-804 the TypeScript service answers completion for a name several script files declare with one or another declaration from run to run, on identical documents

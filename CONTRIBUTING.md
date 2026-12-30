@@ -340,7 +340,7 @@ UPDATE_EXPECT=1 TT_MATRIX_CASES=all cargo test --test case_baselines
 `tests/case_baselines.rs` fails when the committed cases differ from what
 the spec generates. A pull request runs a fixed-seed sample of the matrix
 (`TT_MATRIX_CASES=<count>` and `TT_MATRIX_SEED=<number>` choose another);
-the nightly `exhaustive` job of `Soak` runs every case with `TT_MATRIX_CASES=all`, as
+the nightly `exhaustive` jobs of `Soak` run every case with `TT_MATRIX_CASES=all`, as
 `TT_CASES=<fragment>` also runs every matching case. The baselines of the
 cases a run did not sample are recorded as not sampled, so
 `scripts/check-baselines` neither judges nor flags them. The fuzz
@@ -423,7 +423,7 @@ does a listed code that has one.
 
 A pull request runs every explanation case and one invalid and one fixed
 case of each code, chosen by a fixed seed (`TT_MATRIX_SEED` chooses
-another); the nightly `exhaustive` job of `Soak` runs all of them with
+another); the nightly `exhaustive` jobs of `Soak` run all of them with
 `TT_MATRIX_CASES=all`. A disagreement is listed in
 `tests/oracle-failures.txt` like the case matrix's.
 
@@ -698,7 +698,7 @@ node scripts/fuzz-seed-corpus                                        # seed fuzz
 ```
 
 CI runs the sample in `cargo test`, and every mutant runs in the `Soak`
-workflow's nightly `exhaustive` job. `Soak` also fuzzes each target for two minutes a
+workflow's nightly `exhaustive` jobs. `Soak` also fuzzes each target for two minutes a
 night from the seeded corpus and the committed crash inputs.
 
 ### The real-world diagnostic delta
