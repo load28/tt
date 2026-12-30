@@ -77,6 +77,18 @@ test("both macOS release binaries build on the standard Intel runner", () => {
   );
 });
 
+test("every workflow runs its scripts with pipefail, so a pipeline reports the failure of any command in it", () => {
+  const directory = new URL("../../.github/workflows/", import.meta.url);
+  const names = readdirSync(directory).filter((name) => /\.ya?ml$/.test(name));
+  assert.ok(names.length > 0);
+  for (const name of names) {
+    const text = workflow(name);
+    assert.match(text, /^defaults:\n  run:\n    shell: bash$/m, `${name} leaves its scripts to \`bash -e\``);
+    const shells = [...text.matchAll(/^ +shell: (.+)$/gm)].map(([, shell]) => shell);
+    assert.deepEqual(new Set(shells), new Set(["bash"]), `${name} runs a script in another shell`);
+  }
+});
+
 test("release commands mirror TypeScript's create, sync, and bump boundaries", () => {
   for (const command of [create, sync, bump]) {
     assert.match(command, /workflow_dispatch:/);

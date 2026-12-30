@@ -32,6 +32,10 @@ on:
         description: "Seconds to run each fuzz target"
         default: "900"
 
+defaults:
+  run:
+    shell: bash
+
 jobs:
   corpus:
     name: differential — the whole corpus

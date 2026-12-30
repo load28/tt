@@ -106,7 +106,8 @@ have never run.
   matrix and diagnostics case 26 min, all passed; every editor matrix case 18
   min, failed on the baselines TASK-815 regenerates
 - [x] `./scripts/ci --skip npm`: every stage passed but `extension`, which
-  fails on `main` for the two tests of TASK-812 and TASK-813
+  failed for the two tests TASK-812 and TASK-813 fix; with those merged it
+  passes
 
 ## Result
 

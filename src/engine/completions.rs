@@ -161,6 +161,7 @@ pub(super) enum TypedSite {
         statement: bool,
     },
     Field {
+        tag: (usize, usize),
         written: Vec<String>,
         claimed: bool,
     },
@@ -239,6 +240,7 @@ pub(super) fn pattern_question(
         ),
         Context::Field {
             tag,
+            span,
             written,
             claimed,
         } => (
@@ -246,7 +248,11 @@ pub(super) fn pattern_question(
                 .flat_map(|declared| fields(declared, &tag))
                 .filter(|field| !written.contains(&field.label))
                 .collect(),
-            Some(TypedSite::Field { written, claimed }),
+            Some(TypedSite::Field {
+                tag: span,
+                written,
+                claimed,
+            }),
         ),
         Context::Nested { tag, field } => {
             let items: Vec<TtCompletion> = resolve_all(&declarations, std::slice::from_ref(&tag))
@@ -558,6 +564,7 @@ enum Context {
     /// the case's properties there.
     Field {
         tag: String,
+        span: (usize, usize),
         written: Vec<String>,
         claimed: bool,
     },
@@ -720,6 +727,7 @@ fn site_context(
         if matches!(tokens[before - 1].kind, TokenKind::Punct(b'(' | b',')) {
             return Some(Context::Field {
                 tag,
+                span: (tokens[open - 1].span.start, tokens[open - 1].span.end),
                 written: written_fields(source, tokens, open, prefix),
                 claimed,
             });

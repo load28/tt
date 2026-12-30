@@ -1,0 +1,109 @@
+=== completions /*undeclared*/ payloadFieldsOfAnUntypedScrutinee.tt:7:45 ===
+  | export const a = match (user) { Admin(name, ) => 0, _ => 1 };
+  |                                             ^ /*undeclared*/
+completion: 0 item(s), member false, probe yes
+ttCompletions: pattern true, member null
+  level (field) "level: number"
+patternCompletions:
+  level (field) "level: number"
+editor completion: 1 item(s)
+  level (Field, 0level)
+
+=== completions /*prefix*/ payloadFieldsOfAnUntypedScrutinee.tt:8:39 ===
+  | export const b = match (user) { Admin(na) => 0, _ => 1 };
+  |                                       ^ /*prefix*/
+completion: 0 item(s), member false, probe no
+ttCompletions: pattern true, member null
+  name (field) "name: string"
+  level (field) "level: number"
+patternCompletions:
+  name (field) "name: string"
+  level (field) "level: number"
+editor completion: 2 item(s)
+  level (Field, 0level)
+  name (Field, 0name)
+
+=== completions /*any*/ payloadFieldsOfAnUntypedScrutinee.tt:9:40 ===
+  | export const c = match (loose) { Admin() => 0, _ => 1 };
+  |                                        ^ /*any*/
+completion: 0 item(s), member false, probe yes
+ttCompletions: pattern true, member null
+  name (field) "name: string"
+  level (field) "level: number"
+patternCompletions:
+  name (field) "name: string"
+  level (field) "level: number"
+editor completion: 2 item(s)
+  level (Field, 0level)
+  name (Field, 0name)
+
+=== completions /*nested*/ payloadFieldsOfAnUntypedScrutinee.tt:10:51 ===
+  | export const d = match (loose) { Full(user: Admin()) => 0, _ => 1 };
+  |                                                   ^ /*nested*/
+completion: 0 item(s), member false, probe yes
+ttCompletions: pattern true, member null
+  name (field) "name: string"
+  level (field) "level: number"
+patternCompletions:
+  name (field) "name: string"
+  level (field) "level: number"
+editor completion: 2 item(s)
+  level (Field, 0level)
+  name (Field, 0name)
+
+=== completions /*statement*/ payloadFieldsOfAnUntypedScrutinee.tt:11:14 ===
+  | if let Admin() = loose {}
+  |              ^ /*statement*/
+completion: 0 item(s), member false, probe yes
+ttCompletions: pattern true, member null
+  name (field) "name: string"
+  level (field) "level: number"
+patternCompletions:
+  name (field) "name: string"
+  level (field) "level: number"
+editor completion: 2 item(s)
+  level (Field, 0level)
+  name (Field, 0name)
+
+=== completions /*bound*/ payloadFieldsOfAnUntypedScrutinee.tt:12:51 ===
+  | export const e = match (loose) { Admin(name, level, ) => 0, _ => 1 };
+  |                                                   ^ /*bound*/
+completion: 0 item(s), member false, probe no
+ttCompletions: pattern true, member null
+  level (field) "level: number"
+patternCompletions:
+  level (field) "level: number"
+editor completion: 1 item(s)
+  level (Field, 0level)
+
+=== completions /*foreign*/ payloadFieldsOfAnUntypedScrutinee.tt:13:39 ===
+  | export const f = match (hand) { Admin() => 0, _ => 1 };
+  |                                       ^ /*foreign*/
+completion: 0 item(s), member false, probe yes
+ttCompletions: pattern true, member null
+  name (field) "name: string"
+  level (field) "level: number"
+patternCompletions:
+editor completion: 0 item(s)
+
+=== completions /*foreignNested*/ payloadFieldsOfAnUntypedScrutinee.tt:14:51 ===
+  | export const g = match (boxed) { Full(user: Admin()) => 0, _ => 1 };
+  |                                                   ^ /*foreignNested*/
+completion: 0 item(s), member false, probe yes
+ttCompletions: pattern true, member null
+  name (field) "name: string"
+  level (field) "level: number"
+patternCompletions:
+editor completion: 0 item(s)
+
+=== completions /*covered*/ payloadFieldsOfAnUntypedScrutinee.tt:15:54 ===
+  | export const h = match (hand) { Point(x) => 0, Point() => 1, _ => 2 };
+  |                                                      ^ /*covered*/
+completion: 1 item(s), member false, probe yes
+  x (Field, 11)
+ttCompletions: pattern true, member null
+patternCompletions:
+  x (field) "x"
+editor completion: 1 item(s)
+  x (Field, 0x)
+
