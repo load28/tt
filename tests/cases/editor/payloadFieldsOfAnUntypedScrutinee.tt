@@ -1,0 +1,16 @@
+// @completions: undeclared, prefix, any, nested, statement, bound, foreign, foreignNested, covered
+export variant User { Admin(name: string, level: number), Guest }
+export variant Box { Full(user: User), Empty }
+type Hand = { kind: "Point"; x: number } | { kind: "Line"; to: number };
+declare const loose: any;
+declare const hand: Hand;
+declare const boxed: { kind: "Full"; user: Hand } | { kind: "Empty" };
+export const a = match (user) { Admin(name, /*undeclared*/) => 0, _ => 1 };
+export const b = match (user) { Admin(/*prefix*/na) => 0, _ => 1 };
+export const c = match (loose) { Admin(/*any*/) => 0, _ => 1 };
+export const d = match (loose) { Full(user: Admin(/*nested*/)) => 0, _ => 1 };
+if let Admin(/*statement*/) = loose {}
+export const e = match (loose) { Admin(name, level/*bound*/, ) => 0, _ => 1 };
+export const f = match (hand) { Admin(/*foreign*/) => 0, _ => 1 };
+export const g = match (boxed) { Full(user: Admin(/*foreignNested*/)) => 0, _ => 1 };
+export const h = match (hand) { Point(x) => 0, Point(/*covered*/) => 1, _ => 2 };

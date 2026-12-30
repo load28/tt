@@ -852,7 +852,9 @@
 | TASK-809 | Move to TypeScript 7.1.2 | Complete | 2026-12-23 | 2026-12-23 | [TASK-809](./TASK-809-typescript-7-1-2.md) |
 | TASK-810 | Build the macOS release binaries on Intel runners | Complete | 2026-12-24 | 2026-12-24 | [TASK-810](./TASK-810-intel-macos-runners.md) |
 | TASK-811 | Record an evaluation of the architecture and of real development use | Complete | 2026-12-25 | 2026-12-25 | [TASK-811](./TASK-811-language-evaluation.md) |
+| TASK-812 | Keep a payload's declared fields when the scrutinee has no type | Complete | 2026-12-30 | 2026-12-30 | [TASK-812](./TASK-812-payload-fields-without-a-scrutinee-type.md) |
+| TASK-813 | Fail a workflow step when a command inside a pipeline fails | Complete | 2026-12-30 | 2026-12-30 | [TASK-813](./TASK-813-workflow-pipefail.md) |
 
 ## Next task number
 
-**TASK-812**
+**TASK-814**
