@@ -9,5 +9,5 @@ differences from flow_firstStepExpression_declarationInitializer_optionalChain a
 === definition /*call2*/ main.tt:4:60 ===
   |   const value = flow |> adder(box(input)?.inner.value!) |> String;
   |                                                            ^ /*call2*/
-  ts only: <external>/lib.es5.d.ts 534:5-534:27
+  ts only: <external>/lib.es5.d.ts 533:5-533:27
 

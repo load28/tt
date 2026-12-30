@@ -14,5 +14,5 @@ differences from pipeline_chain_jsxComponentProp_finally at the questions listed
 === definition /*call2*/ main.ttx:5:61 ===
   |     return <Show value={note("operand", input) |> double |> String |> .padStart(4, "*")} />;
   |                                                             ^ /*call2*/
-  ts only: <external>/lib.es5.d.ts 534:5-534:27
+  ts only: <external>/lib.es5.d.ts 533:5-533:27
 

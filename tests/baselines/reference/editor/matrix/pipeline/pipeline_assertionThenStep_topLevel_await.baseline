@@ -9,7 +9,7 @@ differences from pipeline_assertionThenStep_topLevel_await at the questions list
 === definition /*call*/ main.tt:4:36 ===
   | const top0 = await later(input) |> String as string |> .length;
   |                                    ^ /*call*/
-  ts only: <external>/lib.es5.d.ts 534:5-534:27
+  ts only: <external>/lib.es5.d.ts 533:5-533:27
 
 === completions /*member*/ main.tt:4:57 ===
   | const top0 = await later(input) |> String as string |> .length;

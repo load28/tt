@@ -9,7 +9,7 @@ differences from pipeline_assertionThenStep_matchArm_optionalChain at the questi
 === definition /*call*/ main.tt:4:63 ===
   |   return match (flip()) { true => box(input)?.inner.value! |> String as string |> .length, false => note("other arm", 0) };
   |                                                               ^ /*call*/
-  ts only: <external>/lib.es5.d.ts 534:5-534:27
+  ts only: <external>/lib.es5.d.ts 533:5-533:27
 
 === completions /*member*/ main.tt:4:84 ===
   |   return match (flip()) { true => box(input)?.inner.value! |> String as string |> .length, false => note("other arm", 0) };

@@ -9,7 +9,7 @@ differences from pipeline_chain_topLevel_await at the questions listed in tests/
 === definition /*call2*/ main.tt:4:46 ===
   | const top0 = await later(input) |> double |> String |> .padStart(4, "*");
   |                                              ^ /*call2*/
-  ts only: <external>/lib.es5.d.ts 534:5-534:27
+  ts only: <external>/lib.es5.d.ts 533:5-533:27
 
 === completions /*member*/ main.tt:4:57 ===
   | const top0 = await later(input) |> double |> String |> .padStart(4, "*");

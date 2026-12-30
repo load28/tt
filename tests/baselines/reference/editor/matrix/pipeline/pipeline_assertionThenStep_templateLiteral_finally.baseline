@@ -9,7 +9,7 @@ differences from pipeline_assertionThenStep_templateLiteral_finally at the quest
 === definition /*call*/ main.tt:5:63 ===
   |     return `<${note("left", "L")}|${note("operand", input) |> String as string |> .length}|${note("right", "R")}>`;
   |                                                               ^ /*call*/
-  ts only: <external>/lib.es5.d.ts 534:5-534:27
+  ts only: <external>/lib.es5.d.ts 533:5-533:27
 
 === completions /*member*/ main.tt:5:84 ===
   |     return `<${note("left", "L")}|${note("operand", input) |> String as string |> .length}|${note("right", "R")}>`;

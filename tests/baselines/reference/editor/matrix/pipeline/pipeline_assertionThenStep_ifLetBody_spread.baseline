@@ -9,7 +9,7 @@ differences from pipeline_assertionThenStep_ifLetBody_spread at the questions li
 === definition /*call*/ main.tt:5:37 ===
   |     return [n, first(...[input]) |> String as string |> .length];
   |                                     ^ /*call*/
-  ts only: <external>/lib.es5.d.ts 534:5-534:27
+  ts only: <external>/lib.es5.d.ts 533:5-533:27
 
 === completions /*member*/ main.tt:5:58 ===
   |     return [n, first(...[input]) |> String as string |> .length];

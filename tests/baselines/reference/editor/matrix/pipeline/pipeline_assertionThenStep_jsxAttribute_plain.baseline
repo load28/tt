@@ -14,5 +14,5 @@ differences from pipeline_assertionThenStep_jsxAttribute_plain at the questions 
 === definition /*call*/ main.ttx:4:53 ===
   |   return <div data-value={note("operand", input) |> String as string |> .length} />;
   |                                                     ^ /*call*/
-  ts only: <external>/lib.es5.d.ts 534:5-534:27
+  ts only: <external>/lib.es5.d.ts 533:5-533:27
 

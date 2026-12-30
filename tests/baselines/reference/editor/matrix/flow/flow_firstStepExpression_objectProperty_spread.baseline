@@ -9,5 +9,5 @@ differences from flow_firstStepExpression_objectProperty_spread at the questions
 === definition /*call2*/ main.tt:4:72 ===
   |   return { a: note("a", 1), value: flow |> adder(first(...[input])) |> String, c: note("c", 3) };
   |                                                                        ^ /*call2*/
-  ts only: <external>/lib.es5.d.ts 534:5-534:27
+  ts only: <external>/lib.es5.d.ts 533:5-533:27
 
