@@ -27,12 +27,13 @@
 //! is known to answer differently, by case and unit name (`<case>#<unit>`),
 //! so a line survives cases added to the corpus. A `stable` line expects a
 //! difference, and a run of every sample fails when none of the unit's
-//! samples differs; an `unstable` line accepts either outcome, for an answer
-//! the TypeScript service does not give deterministically.
+//! samples differs. An `unstable` line, for an answer TypeScript does not
+//! give on every run, could accept only either outcome, so a sweep does not
+//! run the unit's samples; `TT_INCREMENTAL_ONLY` still does.
 
 mod common;
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -295,7 +296,7 @@ fn splitmix(state: &mut u64) -> u64 {
     z ^ (z >> 31)
 }
 
-fn samples(inputs: &[Input]) -> (Vec<Sample>, String) {
+fn every_sample(inputs: &[Input]) -> Vec<Sample> {
     let mut all = Vec::new();
     for (input, entry) in inputs.iter().enumerate() {
         for (unit, file) in entry.units.iter().enumerate() {
@@ -312,27 +313,62 @@ fn samples(inputs: &[Input]) -> (Vec<Sample>, String) {
             }
         }
     }
-    if let Some(only) = std::env::var("TT_INCREMENTAL_ONLY")
-        .ok()
-        .filter(|value| !value.is_empty())
-    {
+    all
+}
+
+struct Request {
+    only: Option<String>,
+    count: String,
+    seed: Option<u64>,
+}
+
+impl Request {
+    fn from_env() -> Self {
+        Request {
+            only: std::env::var("TT_INCREMENTAL_ONLY")
+                .ok()
+                .filter(|value| !value.is_empty()),
+            count: std::env::var("TT_INCREMENTAL").unwrap_or_default(),
+            seed: std::env::var("TT_INCREMENTAL_SEED")
+                .ok()
+                .and_then(|value| value.parse().ok()),
+        }
+    }
+
+    fn is_every_sample(&self) -> bool {
+        self.only.is_none() && self.count == "all"
+    }
+}
+
+fn samples(
+    inputs: &[Input],
+    all: Vec<Sample>,
+    listed: &BTreeMap<String, Listed>,
+    request: &Request,
+) -> (Vec<Sample>, String) {
+    if let Some(only) = &request.only {
         let chosen: Vec<Sample> = all
             .into_iter()
-            .filter(|sample| label(inputs, sample) == only)
+            .filter(|sample| label(inputs, sample) == *only)
             .collect();
         assert!(!chosen.is_empty(), "no sample is named {only}");
         return (chosen, format!("the sample {only}"));
     }
-    let requested = std::env::var("TT_INCREMENTAL").unwrap_or_default();
+    let (undecided, all): (Vec<Sample>, Vec<Sample>) = all.into_iter().partition(|sample| {
+        listed
+            .get(&unit_key(inputs, sample))
+            .is_some_and(|entry| !entry.stable)
+    });
+    let left_out = undecided.len();
     let total = all.len();
-    if requested == "all" {
-        return (all, format!("all {total} samples"));
+    if request.is_every_sample() {
+        return (
+            all,
+            format!("all {total} samples, {left_out} of `unstable` units left out"),
+        );
     }
-    let count = requested.parse().unwrap_or(SAMPLE).min(total);
-    let mut state = std::env::var("TT_INCREMENTAL_SEED")
-        .ok()
-        .and_then(|value| value.parse().ok())
-        .unwrap_or(SEED);
+    let count = request.count.parse().unwrap_or(SAMPLE).min(total);
+    let mut state = request.seed.unwrap_or(SEED);
     let mut indices: Vec<usize> = (0..total).collect();
     for i in 0..count {
         let j = i + (splitmix(&mut state) % (total - i) as u64) as usize;
@@ -768,9 +804,12 @@ fn an_edited_project_answers_as_a_fresh_one() {
         return;
     }
     let inputs = corpus();
-    let (samples, description) = samples(&inputs);
-    eprintln!("incremental equivalence: {description}");
     let listed = listed_differences();
+    let all = every_sample(&inputs);
+    let units: BTreeSet<String> = all.iter().map(|sample| unit_key(&inputs, sample)).collect();
+    let request = Request::from_env();
+    let (samples, description) = samples(&inputs, all, &listed, &request);
+    eprintln!("incremental equivalence: {description}");
     let next = AtomicUsize::new(0);
     let failures: Mutex<Vec<String>> = Mutex::new(Vec::new());
     let outcomes: Mutex<BTreeMap<String, (usize, usize)>> = Mutex::new(BTreeMap::new());
@@ -823,20 +862,20 @@ fn an_edited_project_answers_as_a_fresh_one() {
     });
     let mut failures = failures.into_inner().unwrap();
     let outcomes = outcomes.into_inner().unwrap();
-    let full = std::env::var("TT_INCREMENTAL").is_ok_and(|value| value == "all")
-        && std::env::var("TT_INCREMENTAL_ONLY").is_err();
+    let full = request.is_every_sample();
     for (unit, entry) in &listed {
+        if full && !units.contains(unit) {
+            failures.push(format!(
+                "tests/{INCREMENTAL_DIFFERENCES} lists {unit}, which no sample of the corpus edits"
+            ));
+        }
         match outcomes.get(unit) {
             Some(&(_, 0)) if entry.stable && full => failures.push(format!(
                 "{unit} now answers as a fresh project in every sample: remove it from \
                  tests/{INCREMENTAL_DIFFERENCES} ({})",
                 entry.reason
             )),
-            Some(_) => {}
-            None if full => failures.push(format!(
-                "tests/{INCREMENTAL_DIFFERENCES} lists {unit}, which no sample of the corpus edits"
-            )),
-            None => {}
+            Some(_) | None => {}
         }
     }
     assert!(
@@ -845,6 +884,47 @@ fn an_edited_project_answers_as_a_fresh_one() {
         failures.len(),
         failures.join("\n\n")
     );
+}
+
+#[test]
+fn a_sweep_leaves_out_the_units_either_outcome_is_accepted_for() {
+    let inputs = corpus();
+    let listed = listed_differences();
+    let all = every_sample(&inputs);
+    let every_unit: BTreeSet<String> = all.iter().map(|sample| unit_key(&inputs, sample)).collect();
+    let request = |only: Option<String>, count: &str| Request {
+        only,
+        count: count.to_string(),
+        seed: None,
+    };
+
+    let (swept, _) = samples(&inputs, all.clone(), &listed, &request(None, "all"));
+    let swept: BTreeSet<String> = swept
+        .iter()
+        .map(|sample| unit_key(&inputs, sample))
+        .collect();
+    let left_out: BTreeSet<String> = every_unit.difference(&swept).cloned().collect();
+    let unstable: BTreeSet<String> = listed
+        .iter()
+        .filter(|(_, entry)| !entry.stable)
+        .map(|(unit, _)| unit.clone())
+        .collect();
+    assert_eq!(left_out, unstable);
+
+    for unit in &unstable {
+        let sample = all
+            .iter()
+            .find(|sample| unit_key(&inputs, sample) == *unit)
+            .unwrap();
+        let name = label(&inputs, sample);
+        let (chosen, _) = samples(
+            &inputs,
+            all.clone(),
+            &listed,
+            &request(Some(name.clone()), "all"),
+        );
+        assert_eq!(chosen.len(), 1, "{name}");
+    }
 }
 
 const INCREMENTAL_DIFFERENCES: &str = "incremental-differences.txt";

@@ -1,5 +1,7 @@
 # TASK-804: List the incremental differences the TypeScript service causes
 
+> **Superseded in part by TASK-814**: a sweep no longer runs the units Decision 2 lists as `unstable`; either outcome was accepted for them, and one of them (Issue 3) took more memory than the hosted runner has.
+
 - **Status**: Complete
 - **Started**: 2026-10-14
 - **Completed**: 2026-10-14

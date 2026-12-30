@@ -9,7 +9,7 @@ differences from flow_firstStepExpression_awaitOperand_exception at the question
 === definition /*call2*/ main.tt:5:50 ===
   |     return await (flow |> adder(risky(input)) |> String);
   |                                                  ^ /*call2*/
-  ts only: <external>/lib.es5.d.ts 534:5-534:27
+  ts only: <external>/lib.es5.d.ts 533:5-533:27
 
 === diagnostics main.tt ===
   ts only: main "await (((head: (n: number) => number) => (v: number) => String(head(v)))(adder(risky(input))))" hint TS80007: 'await' has no effect on the type of this expression.

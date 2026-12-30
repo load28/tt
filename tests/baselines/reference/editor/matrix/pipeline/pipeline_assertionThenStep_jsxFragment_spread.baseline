@@ -9,7 +9,7 @@ differences from pipeline_assertionThenStep_jsxFragment_spread at the questions 
 === definition /*call*/ main.ttx:4:55 ===
   |   return <>{note("before", "[")}{first(...[input]) |> String as string |> .length}{note("after", "]")}</>;
   |                                                       ^ /*call*/
-  ts only: <external>/lib.es5.d.ts 534:5-534:27
+  ts only: <external>/lib.es5.d.ts 533:5-533:27
 
 === completions /*member*/ main.ttx:4:76 ===
   |   return <>{note("before", "[")}{first(...[input]) |> String as string |> .length}{note("after", "]")}</>;

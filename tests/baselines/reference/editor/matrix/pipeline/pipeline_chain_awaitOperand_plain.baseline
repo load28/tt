@@ -9,7 +9,7 @@ differences from pipeline_chain_awaitOperand_plain at the questions listed in te
 === definition /*call2*/ main.tt:4:53 ===
   |   return await (note("operand", input) |> double |> String |> .padStart(4, "*"));
   |                                                     ^ /*call2*/
-  ts only: <external>/lib.es5.d.ts 534:5-534:27
+  ts only: <external>/lib.es5.d.ts 533:5-533:27
 
 === completions /*member*/ main.tt:4:64 ===
   |   return await (note("operand", input) |> double |> String |> .padStart(4, "*"));

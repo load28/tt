@@ -9,5 +9,5 @@ differences from flow_firstStepExpression_topLevel_plain at the questions listed
 === definition /*call2*/ main.tt:4:55 ===
   | const top0 = flow |> adder(note("operand", input)) |> String;
   |                                                       ^ /*call2*/
-  ts only: <external>/lib.es5.d.ts 534:5-534:27
+  ts only: <external>/lib.es5.d.ts 533:5-533:27
 

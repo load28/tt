@@ -57,6 +57,14 @@ test("the gates run on proposed changes and the deploy path only builds artifact
   assert.match(soak, /schedule:\n    - cron:/);
 });
 
+test("each exhaustive sweep runs in a job of its own, so one that fails leaves the others running", () => {
+  const exhaustive = job(workflow("soak.yml"), "exhaustive");
+  assert.match(exhaustive, /^      fail-fast: false$/m);
+  const sweeps = [...exhaustive.matchAll(/^          - sweep: .+\n            test: --test ([a-z_]+)/gm)].map(([, suite]) => suite);
+  assert.deepEqual(sweeps, ["fuzz_regressions", "incremental", "corpus", "case_baselines", "editor_cases"]);
+  assert.deepEqual(exhaustive.match(/cargo test .*/g), ["cargo test --release ${{ matrix.test }} -- --nocapture"]);
+});
+
 test("both macOS release binaries build on the standard Intel runner", () => {
   const build = job(ci, "release-build");
   const entries = [...build.matchAll(/- \{ key: (darwin-[a-z0-9]+), os: ([^,]+), target: ([^ ]+) \}/g)];

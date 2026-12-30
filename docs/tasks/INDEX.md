@@ -854,7 +854,9 @@
 | TASK-811 | Record an evaluation of the architecture and of real development use | Complete | 2026-12-25 | 2026-12-25 | [TASK-811](./TASK-811-language-evaluation.md) |
 | TASK-812 | Keep a payload's declared fields when the scrutinee has no type | Complete | 2026-12-30 | 2026-12-30 | [TASK-812](./TASK-812-payload-fields-without-a-scrutinee-type.md) |
 | TASK-813 | Fail a workflow step when a command inside a pipeline fails | Complete | 2026-12-30 | 2026-12-30 | [TASK-813](./TASK-813-workflow-pipefail.md) |
+| TASK-814 | Let every exhaustive sweep of `Soak` finish | Complete | 2026-12-30 | 2026-12-30 | [TASK-814](./TASK-814-soak-exhaustive-sweeps.md) |
+| TASK-815 | Regenerate the editor matrix baselines TypeScript 7.1.2 moved | Complete | 2026-12-30 | 2026-12-30 | [TASK-815](./TASK-815-editor-matrix-library-lines.md) |
 
 ## Next task number
 
-**TASK-814**
+**TASK-816**

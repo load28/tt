@@ -9,7 +9,7 @@ differences from pipeline_assertionThenStep_nullish_spread at the questions list
 === definition /*call*/ main.tt:4:73 ===
   |   return (flip() ? null : note("left", "set")) ?? (first(...[input]) |> String as string |> .length);
   |                                                                         ^ /*call*/
-  ts only: <external>/lib.es5.d.ts 534:5-534:27
+  ts only: <external>/lib.es5.d.ts 533:5-533:27
 
 === completions /*member*/ main.tt:4:94 ===
   |   return (flip() ? null : note("left", "set")) ?? (first(...[input]) |> String as string |> .length);

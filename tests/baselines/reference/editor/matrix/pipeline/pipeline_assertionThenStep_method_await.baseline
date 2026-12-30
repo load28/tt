@@ -9,7 +9,7 @@ differences from pipeline_assertionThenStep_method_await at the questions listed
 === definition /*call*/ main.tt:8:36 ===
   |       return await later(input) |> String as string |> .length;
   |                                    ^ /*call*/
-  ts only: <external>/lib.es5.d.ts 534:5-534:27
+  ts only: <external>/lib.es5.d.ts 533:5-533:27
 
 === completions /*member*/ main.tt:8:57 ===
   |       return await later(input) |> String as string |> .length;
