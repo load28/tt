@@ -1,5 +1,7 @@
 # TASK-796: Carry out the round-nine design decisions
 
+> **Refined by TASK-812**: Decision 5 takes TypeScript's field list as the answer. An empty list is one only when the checker's tags for the scrutinee disown the tag.
+
 > **Superseded in part by TASK-797**: Decision 6's diagnosis of E9 was wrong. Its cost is the number of checker requests the contextual pass sends per slot, not how modules are handed to the host; TASK-797 bounds them. Its K9 part is superseded by TASK-798: candidates outside the program are served as placeholders, and the program's membership answer decides which are projected, without a protocol change.
 
 - **Status**: Complete

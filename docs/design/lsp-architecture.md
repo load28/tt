@@ -224,6 +224,13 @@ TypeScript lists are offered, and go-to-definition on such a tag is not
 answered with the variant's case when the checker's tags for the scrutinee
 name no declaration owning it.
 
+**Update (TASK-812)**: TypeScript lists no property both for a scrutinee
+whose type has no case with the tag and for one it has no type for (an
+undeclared name, `any`). An empty list is therefore an answer only when the
+checker's tags for the scrutinee disown the tag, the rule go-to-definition
+follows above; otherwise the fields of the declaration the tag resolves to
+stay offered, as an arm's tags do when the checker names none.
+
 **Update (TASK-608)**: a payload field list is completed through the
 completion probe, whose destructuring TypeScript completes with the
 selected case's properties; the discriminant `kind` and the fields already

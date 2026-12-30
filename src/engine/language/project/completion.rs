@@ -241,10 +241,18 @@ impl Project {
                 }
             }
             Some(TypedSite::Field {
+                tag,
                 written,
                 claimed: true,
             }) => {
-                let fields = self.field_candidates(&doc, &path, position)?;
+                let fields = match self.field_candidates(&doc, &path, position)? {
+                    Some(fields)
+                        if fields.is_empty() && !self.payload_tag_unowned(&doc, &path, tag)? =>
+                    {
+                        None
+                    }
+                    fields => fields,
+                };
                 field_candidates(question.items, fields, &written)
             }
             Some(TypedSite::Nested { at, prefix }) => {
@@ -332,6 +340,30 @@ impl Project {
             Texts::Open(&self.overlays),
             &tags,
             (start, end),
+        )
+        .is_none())
+    }
+
+    fn payload_tag_unowned(
+        &mut self,
+        doc: &Arc<ServiceDoc>,
+        path: &Path,
+        tag: (usize, usize),
+    ) -> Result<bool, String> {
+        let Some(candidates) = self.nested_candidates(doc, path, tag.0, Some(tag))? else {
+            let position = crate::engine::language::span_range(&doc.source, tag.0, tag.1).start;
+            return self.arm_tag_unowned(path, position);
+        };
+        let tags: Vec<String> = candidates
+            .iter()
+            .map(|candidate| candidate.label().to_string())
+            .collect();
+        Ok(crate::engine::names::owned_case_symbol(
+            path,
+            &doc.source,
+            Texts::Open(&self.overlays),
+            &tags,
+            tag,
         )
         .is_none())
     }
