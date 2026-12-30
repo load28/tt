@@ -379,7 +379,7 @@ test(
       (diagnostic) => sliceOf(source, diagnostic.range) === "try value",
     );
     assert.ok(error, JSON.stringify(diagnostics));
-    assert.match(error!.message, /does not fit the enclosing function's return type/);
+    assert.match(error!.message, /`try` needs a `Result`/);
     engine.closeDocument(COMPILER, tt);
   },
 );
